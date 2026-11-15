@@ -55,6 +55,19 @@ layer, grep every reader (`grep -n "pluginPath" native/src/*.cpp`) and make each
 state which kinds/keys it is for. Check the C++ N-API consumers with every RDF
 property change.
 
+## Runtime helper executables need a build dependency
+
+The GTK "Add Plugin…" dialog inspects each VST3 bundle by running
+`transmission_vst3_inspect` as a child process, but `build.sh` builds only the
+`transmission_graph_ui` target and CMake declared no dependency. On a fresh
+`build-ui-jack-vst3` the helper was absent, every inspection failed, and because
+the dialog only added rows after a successful inspection the list stayed empty
+even though the directory scan had found the `~/.vst3` bundles.
+
+**Rule:** when one target shells out to a sibling executable at runtime, make
+that executable a build dependency of the caller (`add_dependencies`), and never
+let an enrichment failure hide the primary data — here, files found on disk.
+
 ## edit tool: keep line boundaries intact
 
 Repeated fused-line edits from `newString` dropping the source's trailing newline when

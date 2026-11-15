@@ -690,7 +690,6 @@ struct PluginScanJob {
     GtkLabel* statusLabel = nullptr;
     int total = 0;
     std::atomic<bool> cancelled{false};
-    std::vector<PluginCacheEntry> good;
 };
 
 #if defined(TRANSMISSION_UI_WITH_JIGDAW)
@@ -755,20 +754,41 @@ struct PluginScanResult {
     int index;
 };
 
+bool findPluginRow(GtkListStore* store, const std::string& path, GtkTreeIter* out) {
+    GtkTreeIter it;
+    gboolean valid = gtk_tree_model_get_iter_first(GTK_TREE_MODEL(store), &it);
+    while (valid) {
+        gchar* rowPath = nullptr;
+        gtk_tree_model_get(GTK_TREE_MODEL(store), &it, 3, &rowPath, -1);
+        const bool match = rowPath && path == rowPath;
+        g_free(rowPath);
+        if (match) {
+            *out = it;
+            return true;
+        }
+        valid = gtk_tree_model_iter_next(GTK_TREE_MODEL(store), &it);
+    }
+    return false;
+}
+
 gboolean pluginScanResultIdle(gpointer data) {
     auto* result = static_cast<PluginScanResult*>(data);
     auto* job = result->job;
     if (!job->cancelled.load()) {
         if (result->ok) {
+            // The dialog pre-lists every discovered bundle, so update its row
+            // in place; appending here would duplicate the file.
             GtkTreeIter it;
-            gtk_list_store_append(job->store, &it);
+            if (!findPluginRow(job->store, result->entry.path, &it)) {
+                gtk_list_store_append(job->store, &it);
+                gtk_list_store_set(job->store, &it,
+                    3, result->entry.path.c_str(),
+                    4, FALSE, -1);
+            }
             gtk_list_store_set(job->store, &it,
                 0, result->entry.name.c_str(),
                 1, result->entry.vendor.c_str(),
-                2, result->entry.category.c_str(),
-                3, result->entry.path.c_str(),
-                4, FALSE, -1);
-            job->good.push_back(result->entry);
+                2, result->entry.category.c_str(), -1);
         }
         const int done = result->index + 1;
         std::string msg = "Inspecting " + std::to_string(done) +
@@ -782,16 +802,18 @@ gboolean pluginScanResultIdle(gpointer data) {
 gboolean pluginScanCompleteIdle(gpointer data) {
     auto* job = static_cast<PluginScanJob*>(data);
     if (!job->cancelled.load()) {
+        // Keep every bundle the directory scan found, not just those whose
+        // metadata inspection succeeded. A plugin that crashes, or needs a
+        // library that is not installed, is still a file under the search
+        // path and belongs in the list.
+        std::vector<PluginCacheEntry> merged = std::move(job->toScan);
         for (auto& p : job->view->plugins)
-            if (p.isJigdaw) job->good.push_back(std::move(p));
-        const int n = static_cast<int>(job->good.size());
+            if (p.isJigdaw) merged.push_back(std::move(p));
+        const int n = static_cast<int>(merged.size());
         gtk_label_set_text(job->statusLabel,
             (std::to_string(n) + " plugin(s) found").c_str());
-        std::sort(job->good.begin(), job->good.end(), [](const auto& a, const auto& b) {
-            if (a.category != b.category) return a.category < b.category;
-            return a.name < b.name;
-        });
-        job->view->plugins = std::move(job->good);
+        sortAndDedupePlugins(merged);
+        job->view->plugins = std::move(merged);
     }
     g_object_unref(job->store);
     delete job;
@@ -1011,21 +1033,20 @@ void showPluginDialog(GtkWidget* canvas, GraphView& view) {
     auto* store = gtk_list_store_new(5,
         G_TYPE_STRING, G_TYPE_STRING, G_TYPE_STRING, G_TYPE_STRING, G_TYPE_BOOLEAN);
 
-    // VST3 entries need a background binary inspection for vendor/category
-    // (below); JigDAW entries carry that from their collection document
-    // already, so they are always listed immediately.
+    // List every discovered bundle immediately, using the fallback name from
+    // the directory scan. VST3 entries then get vendor/category filled in by
+    // the background inspection below; a plugin that cannot be inspected is
+    // still shown, because it is still a file found under the search path.
     const bool needsScan = std::any_of(view.plugins.begin(), view.plugins.end(),
         [](const auto& p) { return !p.isJigdaw && p.vendor.empty() && p.category.empty(); });
 
     for (const auto& plugin : view.plugins) {
-        if (plugin.isJigdaw || !needsScan) {
-            GtkTreeIter it;
-            gtk_list_store_append(store, &it);
-            gtk_list_store_set(store, &it,
-                COL_NAME, plugin.name.c_str(), COL_VENDOR, plugin.vendor.c_str(),
-                COL_CATEGORY, plugin.category.c_str(), COL_PATH, plugin.path.c_str(),
-                COL_JIGDAW, plugin.isJigdaw ? TRUE : FALSE, -1);
-        }
+        GtkTreeIter it;
+        gtk_list_store_append(store, &it);
+        gtk_list_store_set(store, &it,
+            COL_NAME, plugin.name.c_str(), COL_VENDOR, plugin.vendor.c_str(),
+            COL_CATEGORY, plugin.category.c_str(), COL_PATH, plugin.path.c_str(),
+            COL_JIGDAW, plugin.isJigdaw ? TRUE : FALSE, -1);
     }
 
     auto* filter = gtk_tree_model_filter_new(GTK_TREE_MODEL(store), nullptr);
@@ -2814,16 +2835,28 @@ std::vector<PluginCacheEntry> collectVst3Candidates(const std::string& searchPat
     std::error_code ec;
     while (std::getline(ss, searchLine)) {
         if (searchLine.empty()) continue;
+        std::error_code rootEc;
         const auto root = std::filesystem::path(expandHome(searchLine));
-        if (!std::filesystem::is_directory(root)) continue;
+        if (std::filesystem::is_regular_file(root, rootEc)) {
+            if (root.extension() == ".vst3")
+                found.push_back({root.string(), root.stem().string(), "", ""});
+            continue;
+        }
+        if (!std::filesystem::is_directory(root, rootEc)) continue;
         auto it = std::filesystem::recursive_directory_iterator(
             root, std::filesystem::directory_options::skip_permission_denied, ec);
         const decltype(it) end{};
         while (it != end) {
-            if (it->is_directory(ec) && it->path().extension() == ".vst3") {
+            // Bundles are directories on Linux, but some distributions ship a
+            // single .vst3 shared object; accept both, matching PluginScanner.
+            const bool isBundleDir =
+                it->is_directory(ec) && it->path().extension() == ".vst3";
+            const bool isBundleFile =
+                it->is_regular_file(ec) && it->path().extension() == ".vst3";
+            if (isBundleDir || isBundleFile) {
                 const auto& p = it->path();
                 found.push_back({p.string(), p.stem().string(), "", ""});
-                it.disable_recursion_pending();
+                if (isBundleDir) it.disable_recursion_pending();
             }
             it.increment(ec);
         }

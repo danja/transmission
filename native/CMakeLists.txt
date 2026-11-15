@@ -338,6 +338,10 @@ if(TRANSMISSION_WITH_GTK_UI)
     target_compile_definitions(transmission_graph_ui PRIVATE TRANSMISSION_UI_WITH_VST3=1)
     target_include_directories(transmission_graph_ui PRIVATE "${VST3_SDK_ROOT}")
     target_link_libraries(transmission_graph_ui PRIVATE transmission_vst3_inspector)
+    # The Add Plugin dialog runs the inspector as a child process so a broken
+    # plugin cannot take the editor down; that executable must exist beside
+    # the UI binary, or every scan reports zero plugins.
+    add_dependencies(transmission_graph_ui transmission_vst3_inspect)
     find_package(X11 REQUIRED)
     target_link_libraries(transmission_graph_ui PRIVATE X11::X11)
   endif()

@@ -162,7 +162,16 @@ URLs in `config.ttl`, merged "Add Plugin…" dialog (all in
 `native/src/native_graph_ui_main.cpp`; build-verified, launched once on host
 X11). Details were here; removed 2026-09-24 on cleanup.
 
+Fixed 2026-11-15: the dialog listed a VST3 only after its metadata inspection
+succeeded, and `transmission_vst3_inspect` was not a build dependency of the UI
+target, so a fresh `build.sh` left the helper absent and the list empty. The
+dialog now shows every bundle the directory scan found and fills metadata in
+place; the inspector is built alongside `transmission_graph_ui`. Also accepts a
+bare `.vst3` file, not only a bundle directory.
+
 Not yet verified — needs a manual pass:
+- The Add Plugin dialog on a host with populated `~/.vst3`: all bundles are
+  listed before inspection finishes, and vendor/category fill in afterwards.
 - Settings > Plugins dialog with a real collection URL entered, confirming the
   fetched entries appear in the unified Add Plugin list and round-trip through
   `config.ttl`.

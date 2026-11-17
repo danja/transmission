@@ -43,6 +43,8 @@ sudo apt install \
   nodejs npm ffmpeg
 ```
 
+Steinberg VST_SDK required for testing TODO check link https://www.steinberg.net/developers/
+
 ## Quick start
 
 ```sh

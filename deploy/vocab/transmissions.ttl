@@ -92,6 +92,8 @@ trn:HarmonyMidi   a owl:NamedIndividual ; rdfs:label "Harmony MIDI" .
 trn:MultiPartMidi a owl:NamedIndividual ; rdfs:label "Multi-part MIDI" .
 trn:ControlMidi   a owl:NamedIndividual ; rdfs:label "Control MIDI" ;
     rdfs:comment "MIDI CCs and scene notes used to reshape other generators rather than to produce musical content directly." .
+trn:AudioSidechain a owl:NamedIndividual ; rdfs:label "Audio Sidechain" ;
+    rdfs:comment "Audio taken on a separate sidechain input that controls the plugin (a key for a gate or a compressor) rather than being processed by it." .
 
 ## Host requirement instances
 trn:HostTransport a owl:NamedIndividual ; rdfs:label "Host Transport" ;
@@ -125,6 +127,10 @@ trn:conductorChannelParam a owl:DatatypeProperty ; rdfs:domain trn:PluginProfile
     rdfs:label "conductor channel parameter" ;
     rdfs:comment "Name of the parameter on this (receiver) plugin that selects which MIDI channel to listen on for Conductor CCs. Set to 0 to disable." .
 
+trn:conductorSceneParam a owl:DatatypeProperty ; rdfs:domain trn:PluginProfile ; rdfs:range xsd:string ;
+    rdfs:label "conductor scene parameter" ;
+    rdfs:comment "Symbol of the parameter on this (receiver) plugin that Conductor's scene CC sets." .
+
 ## ── CC mapping vocabulary ────────────────────────────────────────────────────
 ##
 ## Use trn:ccMapping to attach one or more mapping blank nodes to a profile.
@@ -150,6 +156,10 @@ trn:ccTriggerValue a owl:DatatypeProperty ; rdfs:range xsd:integer ;
     rdfs:label "CC trigger value" ;
     rdfs:comment "When set, the mapping fires only when the CC value equals this integer (e.g. 127 for Reset triggers)." .
 
+trn:targetPlugin a owl:ObjectProperty ; rdfs:range trn:PluginProfile ;
+    rdfs:label "target plugin" ;
+    rdfs:comment "The plugin a CC mapping is sent to, when that is not the plugin whose profile declares it (a controller such as Mixgen driving Loopdelay). trn:targetParameter then names a parameter of that plugin." .
+
 ## ── Discovery properties ─────────────────────────────────────────────────────
 
 trn:bundleName      a owl:DatatypeProperty ; rdfs:range xsd:string .
@@ -166,6 +176,24 @@ trn:units             a owl:DatatypeProperty ; rdfs:range xsd:string .
 trn:defaultNormalized a owl:DatatypeProperty ; rdfs:range xsd:decimal .
 trn:stepCount         a owl:DatatypeProperty ; rdfs:range xsd:integer .
 trn:parameterFlags    a owl:DatatypeProperty ; rdfs:range xsd:integer .
+
+## ── Generated catalog facts ──────────────────────────────────────────────────
+##
+## Downspout generates docs/catalog.ttl from its built plugins and their
+## profiles (downspout/docs/catalog.md). Most of what it adds uses terms above,
+## lv2: terms, or the node port counts in project.ttl; these are the rest.
+
+trn:sidechainInputs a owl:DatatypeProperty ; rdfs:domain trn:PluginProfile ; rdfs:range xsd:integer ;
+    rdfs:label "sidechain inputs" ;
+    rdfs:comment "How many audio input channels the plugin takes on its sidechain bus, counted apart from trn:audioInputs." .
+
+trn:reaperName a owl:DatatypeProperty ; rdfs:domain trn:PluginProfile ; rdfs:range xsd:string ;
+    rdfs:label "REAPER name" ;
+    rdfs:comment "The name REAPER lists the plugin under, as in \"VST3i: Sam (danja)\": what REAPER's add-FX calls and .RPP files use." .
+
+trn:version a owl:DatatypeProperty ; rdfs:domain trn:PluginProfile ; rdfs:range xsd:string ;
+    rdfs:label "version" ;
+    rdfs:comment "The version of the plugin build the profile's generated facts were read from." .
 
 ## ── Collections ──────────────────────────────────────────────────────────────
 ##
@@ -481,6 +509,10 @@ trn:direction a owl:DatatypeProperty ; rdfs:range xsd:string ;
 trn:readonly a owl:DatatypeProperty ; rdfs:range xsd:boolean ;
     rdfs:label "read only" ;
     rdfs:comment "True where the host may read a parameter and must not write it." .
+
+trn:setViaState a owl:DatatypeProperty ; rdfs:range xsd:boolean ;
+    rdfs:label "set via state" ;
+    rdfs:comment "True where a parameter is shown to the host but the plugin keeps its value in its saved state and ignores host writes. Set it through the plugin's state (trn:componentState in a project) or its editor." .
 
 trn:range a owl:DatatypeProperty ; rdfs:range xsd:string ;
     rdfs:label "range" ;

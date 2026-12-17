@@ -32,7 +32,7 @@
 <body>
 <h1>Transmission Vocabulary</h1>
 <p class="lede"><code>http://purl.org/stuff/transmissions/</code>, prefix <code>trn:</code>.
-214 terms.</p>
+221 terms.</p>
 
 <p>Terms for describing audio plugins and the graphs they run in: what a plugin is musically,
 the signals it accepts and produces, how nodes are routed, the actions an agent can ask a host
@@ -183,7 +183,7 @@ page would rather say so than look complete.</p>
   <dd>A node that is a VST3 loaded from disk, named by trn:pluginPath or by a plugin profile IRI.</dd>
 </dl>
 
-<h2>Object properties <span class="count">33</span></h2>
+<h2>Object properties <span class="count">34</span></h2>
 <dl>
   <dt id="accepts"><code>trn:accepts</code></dt>
   <dd><span class="undescribed">No description.</span></dd>
@@ -245,6 +245,8 @@ page would rather say so than look complete.</p>
   <dd>rdf:List of trn:ParameterChange items applied at specific beat offsets during the cue.</dd>
   <dt id="settings"><code>trn:settings</code></dt>
   <dd>Node settings that are not plugin parameters: what the node is pointed at, rather than how it is tuned.</dd>
+  <dt id="targetPlugin"><code>trn:targetPlugin</code> <span class="label">target plugin</span></dt>
+  <dd>The plugin a CC mapping is sent to, when that is not the plugin whose profile declares it (a controller such as Mixgen driving Loopdelay). trn:targetParameter then names a parameter of that plugin.</dd>
   <dt id="tempoMap"><code>trn:tempoMap</code> <span class="label">tempo map</span></dt>
   <dd>Tempo changes as an rdf:List, each carrying trn:atBeat and trn:bpm. A map rather than one tempo, so a project can change speed without the timeline meaning something different before and after.</dd>
   <dt id="to"><code>trn:to</code></dt>
@@ -253,7 +255,7 @@ page would rather say so than look complete.</p>
   <dd>How to advance to the next cue. Defaults to trn:HardCut if absent.</dd>
 </dl>
 
-<h2>Datatype properties <span class="count">90</span></h2>
+<h2>Datatype properties <span class="count">95</span></h2>
 <dl>
   <dt id="arrangementLength"><code>trn:arrangementLength</code> <span class="label">arrangement length</span></dt>
   <dd>How long the arrangement is, in beats.</dd>
@@ -299,6 +301,8 @@ page would rather say so than look complete.</p>
   <dd>A VST3 component's opaque saved state, base64 encoded. Not interpretable outside the plugin that wrote it.</dd>
   <dt id="conductorChannelParam"><code>trn:conductorChannelParam</code> <span class="label">conductor channel parameter</span></dt>
   <dd>Name of the parameter on this (receiver) plugin that selects which MIDI channel to listen on for Conductor CCs. Set to 0 to disable.</dd>
+  <dt id="conductorSceneParam"><code>trn:conductorSceneParam</code> <span class="label">conductor scene parameter</span></dt>
+  <dd>Symbol of the parameter on this (receiver) plugin that Conductor's scene CC sets.</dd>
   <dt id="connectionJson"><code>trn:connectionJson</code></dt>
   <dd>JSON-encoded connection definition within an AddConnection or RemoveConnection operation.</dd>
   <dt id="consume"><code>trn:consume</code></dt>
@@ -387,6 +391,8 @@ page would rather say so than look complete.</p>
   <dd>A parameter's range written for a person, as in "0-100" or "0.10-1.50 m". It is a display string and nothing can compare two of them, so lv2:minimum and lv2:maximum are what a host should be given. Kept because 28 published profiles carry one.</dd>
   <dt id="readonly"><code>trn:readonly</code> <span class="label">read only</span></dt>
   <dd>True where the host may read a parameter and must not write it.</dd>
+  <dt id="reaperName"><code>trn:reaperName</code> <span class="label">REAPER name</span></dt>
+  <dd>The name REAPER lists the plugin under, as in "VST3i: Sam (danja)": what REAPER's add-FX calls and .RPP files use.</dd>
   <dt id="renderAheadMs"><code>trn:renderAheadMs</code> <span class="label">render ahead (ms)</span></dt>
   <dd><span class="undescribed">No description.</span></dd>
   <dt id="requestedBufferSize"><code>trn:requestedBufferSize</code> <span class="label">requested buffer size</span></dt>
@@ -395,10 +401,14 @@ page would rather say so than look complete.</p>
   <dd><span class="undescribed">No description.</span></dd>
   <dt id="setDate"><code>trn:setDate</code> <span class="label">set date</span></dt>
   <dd><span class="undescribed">No description.</span></dd>
+  <dt id="setViaState"><code>trn:setViaState</code> <span class="label">set via state</span></dt>
+  <dd>True where a parameter is shown to the host but the plugin keeps its value in its saved state and ignores host writes. Set it through the plugin's state (trn:componentState in a project) or its editor.</dd>
   <dt id="shape"><code>trn:shape</code></dt>
   <dd>How the value moves to the next breakpoint. "linear" when unstated.</dd>
   <dt id="shortTitle"><code>trn:shortTitle</code></dt>
   <dd><span class="undescribed">No description.</span></dd>
+  <dt id="sidechainInputs"><code>trn:sidechainInputs</code> <span class="label">sidechain inputs</span></dt>
+  <dd>How many audio input channels the plugin takes on its sidechain bus, counted apart from trn:audioInputs.</dd>
   <dt id="startBeat"><code>trn:startBeat</code> <span class="label">start beat</span></dt>
   <dd>Where a clip or a note begins, in beats. A note's is relative to its clip.</dd>
   <dt id="state"><code>trn:state</code></dt>
@@ -433,16 +443,20 @@ page would rather say so than look complete.</p>
   <dd><span class="undescribed">No description.</span></dd>
   <dt id="venue"><code>trn:venue</code></dt>
   <dd><span class="undescribed">No description.</span></dd>
+  <dt id="version"><code>trn:version</code></dt>
+  <dd>The version of the plugin build the profile's generated facts were read from.</dd>
   <dt id="vstClassId"><code>trn:vstClassId</code></dt>
   <dd><span class="undescribed">No description.</span></dd>
 </dl>
 
-<h2>Individuals <span class="count">24</span></h2>
+<h2>Individuals <span class="count">25</span></h2>
 <dl>
   <dt id="AAX"><code>trn:AAX</code></dt>
   <dd><span class="undescribed">No description.</span></dd>
   <dt id="Audio"><code>trn:Audio</code></dt>
   <dd><span class="undescribed">No description.</span></dd>
+  <dt id="AudioSidechain"><code>trn:AudioSidechain</code> <span class="label">Audio Sidechain</span></dt>
+  <dd>Audio taken on a separate sidechain input that controls the plugin (a key for a gate or a compressor) rather than being processed by it.</dd>
   <dt id="AudioUnit"><code>trn:AudioUnit</code> <span class="label">Audio Unit</span></dt>
   <dd><span class="undescribed">No description.</span></dd>
   <dt id="AudioUnitV3"><code>trn:AudioUnitV3</code> <span class="label">Audio Unit v3</span></dt>

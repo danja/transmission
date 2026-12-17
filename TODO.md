@@ -241,6 +241,21 @@ a GTK `PluginCacheEntry` type across the boundary, so it stays.
   `deploy/vocab/transmissions.ttl`. The `site.test.js` pair-watch covers future drift
   in both directions.
 
+## Downspout catalog — follow-ups
+
+Downspout's profiles now come from its generated catalog (`docs/plugin-profiles.md`;
+snapshot refreshed with `scripts/sync-downspout-catalog.sh`). The catalog also gives
+every parameter's VST3 id, range, value names and state keys, which make these possible:
+
+- MCP: set and read Downspout parameters by symbol in real units (as reaper-mcp's
+  `set_downspout_parameter` does), refusing `trn:setViaState` parameters.
+- MCP: set plugin state keys (SAM's `text`) by writing the DPF state text into
+  `trn:componentState`; Valis's `src/ops/DownspoutPlugin.cpp` builds the same text.
+- Render Valis song parts that Valis cannot render (a `val:plugin` part), and record
+  Downspout generators' MIDI for Valis parts, headless.
+- Load a Valis circuit as an effect insert by writing it into the Valis node's
+  component state (also the "Valis effects integration" item above).
+
 ## Recurring — check periodically
 
 - Remove completed tasks from this file.

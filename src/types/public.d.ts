@@ -188,6 +188,18 @@ export interface PluginCatalogueEntry {
   parameters?: PluginParameterDescriptor[]
 }
 
+/**
+ * Where Downspout's plugin profiles are read from: $DOWNSPOUT_CATALOG (catalog.json
+ * or catalog.ttl; the .ttl is used), else ~/github/downspout/docs/catalog.ttl, else
+ * the snapshot in profiles/downspout.ttl.
+ */
+export declare function downspoutProfilePath(options: {
+  repositoryRoot: string
+  env?: Record<string, string | undefined>
+  home?: string
+  exists?: (path: string) => boolean
+}): string
+
 export interface JigdawScalePoint {
   label: string
   value: number

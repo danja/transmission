@@ -19,9 +19,25 @@ This distinction matters for plugins such as DrumGen, whose two audio output
 channels are intentionally silent compatibility outputs while its meaningful
 output is MIDI.
 
-The built-in Downspout profile pack is
-[`profiles/downspout.ttl`](../profiles/downspout.ttl). Additional profile files
-can be supplied by repeating `--plugin-profile FILE`.
+Downspout's profiles come from the catalog Downspout generates from its built
+plugins and their `profile.ttl` files (`docs/catalog.ttl` there, described in
+its `docs/catalog.md`). Transmission reads, in order of preference:
+
+1. `$DOWNSPOUT_CATALOG`, the variable reaper-mcp and Valis also read. It may name
+   `catalog.json` or `catalog.ttl`; the `.ttl` beside it is used.
+2. `~/github/downspout/docs/catalog.ttl`, a Downspout checkout.
+3. [`profiles/downspout.ttl`](../profiles/downspout.ttl), a snapshot of that
+   file for machines without a checkout and for the packaged release. Refresh
+   it with `scripts/sync-downspout-catalog.sh` after Downspout regenerates its
+   catalog. Do not edit it by hand: change the plugin's profile in Downspout.
+
+`--plugin-profile FILE` (repeatable) replaces this choice. Besides the curated
+terms below, the catalog gives each plugin its class ID, port counts and every
+parameter (`trn:paramId` is the VST3 parameter id, with `lv2:minimum`,
+`lv2:maximum`, `trn:default`, value names as `lv2:scalePoint`, and
+`trn:setViaState` for parameters the plugin keeps in its saved state).
+Transmission's own scan stays authoritative for what it reads from the
+installed bundle.
 
 ## Profile shape
 
@@ -45,7 +61,8 @@ dsp:drumgen a trn:PluginProfile ;
 ```
 
 Every profile needs an `rdfs:label` plus either `trn:bundleName` or
-`trn:vstClassId`. Class ID is the strongest identity. Bundle name permits
+`trn:vstClassId`. Class ID is the strongest identity; the Downspout catalog
+gives one for every plugin, in the form the VST3 SDK prints on Linux. Bundle name permits
 source-controlled profiles to match builds before their platform-specific
 class ID has been scanned.
 

@@ -252,8 +252,11 @@ directory). Change it via the menu item, which opens an editable list (one
 directory per line); clicking **Rescan** shows the count of bundles found
 without closing the dialog. The setting is saved to
 `~/.config/transmission/config.ttl` and applied on every launch. Profiles declare musical roles,
-signal types, dependencies, genre hints, and chain recommendations in
-[`profiles/downspout.ttl`](profiles/downspout.ttl).
+signal types, dependencies, genre hints, and chain recommendations. Downspout's
+come from the catalog Downspout generates (`docs/catalog.ttl` in a checkout at
+`~/github/downspout`, or `$DOWNSPOUT_CATALOG`), with a snapshot in
+[`profiles/downspout.ttl`](profiles/downspout.ttl) for machines without one; see
+[RDF plugin profiles](docs/plugin-profiles.md).
 
 The vocabulary for profile terms is in [`vocabs/profile.ttl`](vocabs/profile.ttl).
 

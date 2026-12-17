@@ -13,6 +13,7 @@ import { createTransmissionMcpServer } from '../src/mcp/TransmissionMcpServer.js
 import { EngineSession } from '../src/session/EngineSession.js'
 import { ProjectSession } from '../src/session/ProjectSession.js'
 import { PluginCatalogue } from '../src/registry/PluginCatalogue.js'
+import { downspoutProfilePath } from '../src/registry/DownspoutCatalog.js'
 import { Vst3Discovery } from '../src/registry/Vst3Discovery.js'
 
 const options = parseArguments(process.argv.slice(2))
@@ -40,7 +41,7 @@ if (options.liveEndpoint) {
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const profilePaths = options.pluginProfiles.length
   ? options.pluginProfiles
-  : [join(repositoryRoot, 'profiles/downspout.ttl')]
+  : [downspoutProfilePath({ repositoryRoot })]
 const pluginRoots = options.pluginRoots.length
   ? options.pluginRoots
   : [join(homedir(), '.vst3')]

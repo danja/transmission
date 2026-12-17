@@ -15,6 +15,7 @@ import { TransmissionHttpServer } from '../src/http/TransmissionHttpServer.js'
 import { EngineSession } from '../src/session/EngineSession.js'
 import { ProjectSession } from '../src/session/ProjectSession.js'
 import { PluginCatalogue } from '../src/registry/PluginCatalogue.js'
+import { downspoutProfilePath } from '../src/registry/DownspoutCatalog.js'
 import { Vst3Discovery } from '../src/registry/Vst3Discovery.js'
 import { parseServerConfig } from '../src/http/TurtleCodec.js'
 
@@ -45,7 +46,7 @@ if (serverConfig.blockSize && !options.engineOptions.blockSize) {
 
 const profilePaths = options.pluginProfiles.length
   ? options.pluginProfiles
-  : [join(repositoryRoot, 'profiles/downspout.ttl')]
+  : [downspoutProfilePath({ repositoryRoot })]
 const pluginRoots = options.pluginRoots.length
   ? options.pluginRoots
   : [join(homedir(), '.vst3')]

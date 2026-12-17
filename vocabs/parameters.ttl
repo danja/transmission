@@ -46,6 +46,10 @@ trn:readonly a owl:DatatypeProperty ; rdfs:range xsd:boolean ;
     rdfs:label "read only" ;
     rdfs:comment "True where the host may read a parameter and must not write it." .
 
+trn:setViaState a owl:DatatypeProperty ; rdfs:range xsd:boolean ;
+    rdfs:label "set via state" ;
+    rdfs:comment "True where a parameter is shown to the host but the plugin keeps its value in its saved state and ignores host writes. Set it through the plugin's state (trn:componentState in a project) or its editor." .
+
 trn:range a owl:DatatypeProperty ; rdfs:range xsd:string ;
     rdfs:label "range" ;
     rdfs:comment "A parameter's range written for a person, as in \"0-100\" or \"0.10-1.50 m\". It is a display string and nothing can compare two of them, so lv2:minimum and lv2:maximum are what a host should be given. Kept because 28 published profiles carry one." .

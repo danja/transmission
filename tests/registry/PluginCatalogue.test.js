@@ -39,6 +39,17 @@ describe('PluginCatalogue', () => {
     expect((await parseTurtle(turtle)).size).toBeGreaterThan(15)
   })
 
+  it('reads the Downspout catalog snapshot with a class id for every plugin', async () => {
+    const catalogue = new PluginCatalogue()
+    expect(await catalogue.loadProfileFile(downspoutProfile)).toBeGreaterThanOrEqual(100)
+    const profiles = catalogue.list()
+    expect(profiles.filter(plugin => !/^[0-9A-F]{32}$/.test(plugin.vstClassId ?? '')).map(plugin => plugin.name)).toEqual([])
+    // DPF's class ids, in the byte order the VST3 SDK prints on Linux, so a scanned bundle matches by id.
+    expect(catalogue.get('sam.vst3')).toMatchObject({ vstClassId: '2046504473616C63766D615370536E44', roles: ['Instrument'] })
+    catalogue.replaceDiscoveries([{ classId: '2046504473616C63766D615370536E44', name: 'Renamed', vendor: 'x', bundleName: 'renamed.vst3' }])
+    expect(catalogue.get('2046504473616C63766D615370536E44')).toMatchObject({ installed: true, roles: ['Instrument'] })
+  })
+
   it('searches semantic capabilities and validates curated chains', async () => {
     const catalogue = new PluginCatalogue()
     await catalogue.loadProfileFile(downspoutProfile)

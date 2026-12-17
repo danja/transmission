@@ -296,6 +296,14 @@ if(TRANSMISSION_BUILD_TESTS)
       PRIVATE -UNDEBUG)
     add_test(NAME transmission_vst3_midi_event_conversion_test
       COMMAND transmission_vst3_midi_event_conversion_test)
+    add_executable(transmission_vst3_host_context_test
+      tests/Vst3HostContextTest.cpp)
+    target_link_libraries(transmission_vst3_host_context_test
+      PRIVATE transmission_vst3_inspector)
+    target_compile_options(transmission_vst3_host_context_test
+      PRIVATE -UNDEBUG)
+    add_test(NAME transmission_vst3_host_context_test
+      COMMAND transmission_vst3_host_context_test)
   endif()
   if(TRANSMISSION_WITH_JIGDAW)
     add_executable(transmission_jigdaw_processor_test tests/JigdawProcessorTest.cpp)

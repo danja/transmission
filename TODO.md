@@ -260,10 +260,12 @@ every parameter's VST3 id, range, value names and state keys, which make these p
   component state. Tried with SAM into `dub-delay.ttl` and DrumKit from a MIDI file.
 - Record Downspout generators' MIDI for Valis parts headless (`clip_freeze` from the
   command line); Valis refuses a generator part for now.
-- Unloading the Valis VST3 hangs in `engine.dispose()` (found with
-  `render-project.js`, which now exits without unloading). The live app and the MCP
-  server will hang the same way on removing a Valis node or closing; likely JUCE waiting
-  for a message thread the host does not run.
+- Fixed: unloading the Valis VST3 hung in `engine.dispose()`. Teardown stopped the run
+  loop, which JUCE had made its message thread, before the plug-in terminated; every
+  edit controller leaked a reference (`getController()` already adds one); and the run
+  loop could call a handler unregistered since it was collected, deadlocked if a
+  plug-in unregistered inside its own callback, and was not woken by a registration.
+  Covered by `native/tests/Vst3HostContextTest.cpp`; not yet tried in the GTK app.
 
 ## Recurring — check periodically
 

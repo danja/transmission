@@ -24,6 +24,8 @@
 
 #pragma once
 
+#include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <condition_variable>
 #include <shared_mutex>
@@ -53,12 +55,13 @@ public:
 
     // TUID is char[16], so this is the SDK's `const TUID` = `const char*`.
     /**
-     * Stops calling into the plug-in. Must happen before the plug-in's own
-     * objects are released: the handler and timer interfaces the run loop
-     * calls are allocated by the plug-in and die with it, so a callback still
-     * in flight across that teardown is a use-after-free. Members are
-     * destroyed in reverse declaration order, which puts the run loop's thread
-     * after the provider that owns those interfaces — so this is explicit.
+     * Stops calling into the plug-in. Call it after the plug-in has terminated
+     * (the provider released) and before its module is unloaded. Not before
+     * terminating: a JUCE plug-in makes this loop's thread its message thread
+     * and waits on it while terminating. A plug-in unregisters its handlers as
+     * it terminates, and unregistering waits for a callback in flight. Members
+     * are destroyed in reverse declaration order, which puts the run loop's
+     * thread after the provider but also after the module, so this is explicit.
      */
     void shutdown() noexcept { runLoop_.shutdown(); }
 
@@ -130,6 +133,7 @@ private:
             }
 
             ensureThread();
+            wake();     // the thread may be asleep with nothing registered
             return Steinberg::kResultTrue;
         }
 
@@ -139,17 +143,16 @@ private:
             {
                 const std::lock_guard<std::mutex> lock(mutex_);
                 if (stopping_) return Steinberg::kResultFalse;
-                for (auto it = fds_.begin(); it != fds_.end(); ++it) {
-                    if (it->handler != handler) continue;
-                    // Wait for any call already running on this handler: the
-                    // plug-in is free to destroy it the moment we return.
-                    const std::unique_lock<std::shared_mutex> callbacks(callbacks_);
-                    it = fds_.erase(it);
-                    removed = true;
-                }
+                const auto end = std::remove_if(fds_.begin(), fds_.end(),
+                    [handler](const FdEntry& entry) { return entry.handler == handler; });
+                removed = end != fds_.end();
+                fds_.erase(end, fds_.end());
             }
 
-            if (removed) wake();
+            if (removed) {
+                awaitCallbacks();
+                wake();
+            }
             return removed ? Steinberg::kResultTrue : Steinberg::kInvalidArgument;
         }
 
@@ -171,6 +174,7 @@ private:
             }
 
             ensureThread();
+            wake();     // the thread may be asleep with nothing registered
             return Steinberg::kResultTrue;
         }
 
@@ -180,15 +184,16 @@ private:
             {
                 const std::lock_guard<std::mutex> lock(mutex_);
                 if (stopping_) return Steinberg::kResultFalse;
-                for (auto it = timers_.begin(); it != timers_.end(); ++it) {
-                    if (it->handler != handler) continue;
-                    const std::unique_lock<std::shared_mutex> callbacks(callbacks_);
-                    it = timers_.erase(it);
-                    removed = true;
-                }
+                const auto end = std::remove_if(timers_.begin(), timers_.end(),
+                    [handler](const TimerEntry& entry) { return entry.handler == handler; });
+                removed = end != timers_.end();
+                timers_.erase(end, timers_.end());
             }
 
-            if (removed) wake();
+            if (removed) {
+                awaitCallbacks();
+                wake();
+            }
             return removed ? Steinberg::kResultTrue : Steinberg::kInvalidArgument;
         }
 
@@ -202,6 +207,33 @@ private:
             Steinberg::Linux::TimerInterval interval;
             std::chrono::steady_clock::time_point due;
         };
+
+        // Waits for a callback already running, so the plug-in may destroy the
+        // handler it has just unregistered as soon as unregistering returns.
+        // Callbacks run only on the loop's thread, so on that thread the
+        // callback in progress is the caller's own and there is nothing to
+        // wait for (waiting would deadlock). Taken with no other lock held:
+        // a callback holds callbacks_ and then takes mutex_ to check that its
+        // handler is still registered.
+        void awaitCallbacks() {
+            if (std::this_thread::get_id() == loopThreadId_.load()) return;
+            const std::unique_lock<std::shared_mutex> callbacks(callbacks_);
+        }
+
+        bool fdRegistered(Steinberg::Linux::FileDescriptor fd,
+                          Steinberg::Linux::IEventHandler* handler) {
+            const std::lock_guard<std::mutex> lock(mutex_);
+            for (const auto& entry : fds_)
+                if (entry.fd == fd && entry.handler == handler) return ! stopping_;
+            return false;
+        }
+
+        bool timerRegistered(Steinberg::Linux::ITimerHandler* handler) {
+            const std::lock_guard<std::mutex> lock(mutex_);
+            for (const auto& entry : timers_)
+                if (entry.handler == handler) return ! stopping_;
+            return false;
+        }
 
         void ensureThread() {
             const std::lock_guard<std::mutex> lock(threadMutex_);
@@ -231,6 +263,7 @@ private:
         void stop() { shutdown(); }
 
         void run() {
+            loopThreadId_.store(std::this_thread::get_id());
             while (true) {
                 std::vector<pollfd> descriptors;
                 std::vector<Steinberg::Linux::IEventHandler*> handlers;
@@ -313,13 +346,17 @@ private:
                 // Shared, so unregistering — which takes it exclusively —
                 // waits for any call already in progress before the plug-in is
                 // entitled to destroy the handler.
+                // Each handler is checked again once callbacks_ is held: one
+                // unregistered since it was collected is skipped, since the
+                // plug-in may already have destroyed it, and one unregistered
+                // after the check waits in awaitCallbacks for this call.
                 for (const auto& [fd, handler] : readyFds) {
                     const std::shared_lock<std::shared_mutex> callbacks(callbacks_);
-                    handler->onFDIsSet(fd);
+                    if (fdRegistered(fd, handler)) handler->onFDIsSet(fd);
                 }
                 for (auto* handler : readyTimers) {
                     const std::shared_lock<std::shared_mutex> callbacks(callbacks_);
-                    handler->onTimer();
+                    if (timerRegistered(handler)) handler->onTimer();
                 }
             }
         }
@@ -340,6 +377,7 @@ private:
         std::vector<FdEntry> fds_;
         std::vector<TimerEntry> timers_;
         std::thread thread_;
+        std::atomic<std::thread::id> loopThreadId_{};
     };
 
     RunLoop runLoop_;

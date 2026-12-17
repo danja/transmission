@@ -77,3 +77,14 @@ didn't.
 **Rule:** no functional purpose, no edit. When `oldString` ends at a line boundary,
 `newString` must too — check the last character before calling, re-read the region
 after.
+
+## VST3 reference counting and teardown order
+
+`PlugProvider::getController()` adds a reference for its caller; assigning it to an
+`IPtr` added a second, so every controller leaked. With JUCE plug-ins that kept a host
+run loop registered after it stopped, and unloading hung in `MessageManagerLock`.
+
+**Rule:** an SDK getter that returns a raw interface pointer adds a reference: wrap it
+in `Steinberg::owned()`. Stop host threads a plug-in may wait on only after it has
+terminated, and before its module unloads. Find hangs with a stack (`gdb --args`, since
+`ptrace_scope` blocks attaching), not by reordering on a guess.

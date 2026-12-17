@@ -71,14 +71,21 @@ struct Vst3Processor::Impl {
         if (processing && processor) processor->setProcessing(false);
         if (active && component) component->setActive(false);
         processData.unprepare();
-        // First, before anything the plug-in owns goes away: the run loop's
-        // callbacks go to interfaces the plug-in allocated.
-        hostContext.shutdown();
-        // Release queried interfaces before the provider unloads the module.
+        // Release queried interfaces before the provider terminates the plug-in.
         processor = nullptr;
         controller = nullptr;
         component = nullptr;
+        // The run loop keeps running while the plug-in terminates: a JUCE
+        // plug-in makes the run loop's thread its message thread, and its
+        // disconnect and terminate take a MessageManagerLock, which waits for
+        // that thread. Stopped first, it never answers and this hangs (seen
+        // unloading Valis after an offline render). A plug-in unregisters its
+        // handlers as it terminates, and unregistering waits for a callback
+        // in flight, so none runs on a handler it has freed.
         provider.reset();
+        // Then stop it before the module is unloaded: no callback may run in
+        // the plug-in's code once that is gone.
+        hostContext.shutdown();
         module.reset();
     }
 };
@@ -139,7 +146,10 @@ bool Vst3Processor::initialize(const std::string& modulePath,
     candidate->component = candidate->provider->getComponentPtr();
     candidate->processor = Steinberg::FUnknownPtr<Steinberg::Vst::IAudioProcessor>(
         candidate->component);
-    candidate->controller = candidate->provider->getController();
+    // getController() adds a reference for its caller: adopt it rather than
+    // add another, or the controller outlives the plug-in (and a JUCE
+    // controller keeps its host run loop registered after the loop stops).
+    candidate->controller = Steinberg::owned(candidate->provider->getController());
     if (!candidate->component || !candidate->processor) {
         error = "VST3 component does not expose IAudioProcessor";
         return false;

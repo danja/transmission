@@ -312,7 +312,9 @@ bool Vst3EditorHost::open(const std::string& modulePath,
     impl_->provider = std::make_unique<Steinberg::Vst::PlugProvider>(
         impl_->module->getFactory(), selected, true);
     if (!impl_->provider->initialize()) return fail("plugin initialization failed");
-    impl_->controller = impl_->provider->getController();
+    // getController() adds a reference for its caller: adopt it, as in
+    // Vst3Processor::initialize.
+    impl_->controller = Steinberg::owned(impl_->provider->getController());
     impl_->component = impl_->provider->getComponentPtr();
     if (!impl_->controller) return fail("plugin has no edit controller");
     impl_->parameterEdit = std::move(parameterEdit);
@@ -423,10 +425,11 @@ void Vst3EditorHost::close() noexcept {
     impl_->parameterEdit = {};
     impl_->stateChanged = {};
     impl_->destroyWindow();
-    // The run loop calls interfaces the plug-in allocated; stop it before the
-    // provider that owns them is released.
-    impl_->hostContext.shutdown();
+    // The run loop keeps running while the plug-in terminates, since a JUCE
+    // plug-in's terminate waits on its message thread, which is the run
+    // loop's (see ~Vst3Processor::Impl). It stops before the module unloads.
     impl_->provider.reset();
+    impl_->hostContext.shutdown();
     impl_->module.reset();
 }
 

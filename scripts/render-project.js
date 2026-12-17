@@ -63,14 +63,12 @@ const engine = new EngineSession({
   bridge: new NativeBridge(createRequire(import.meta.url)(resolve(addonPath))),
   engineOptions: { sampleRate: options.sampleRate, blockSize: options.blockSize }
 })
-// The process ends without engine.dispose(): unloading some plugins (Valis, a JUCE plugin) hangs, and the
-// WAV is complete once renderAudio returns. The operating system frees the rest.
 try {
   engine.open(definition, resolve(projectPath))
   const result = engine.renderAudio({
     outputPath: resolve(outputPath), totalBeats, sampleRate: options.sampleRate, blockSize: options.blockSize
   })
-  process.stdout.write(`${JSON.stringify({ outputPath: resolve(outputPath), totalBeats, ...result })}\n`, () => process.exit(0))
-} catch (error) {
-  process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`, () => process.exit(1))
+  process.stdout.write(`${JSON.stringify({ outputPath: resolve(outputPath), totalBeats, ...result })}\n`)
+} finally {
+  engine.dispose()
 }

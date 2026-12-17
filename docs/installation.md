@@ -352,6 +352,23 @@ It reports MIDI activity, per-node audio windows, block timing, and the point
 at which a signal becomes silent. Add `--realtime` to exercise the
 render-ahead worker path at wall-clock speed.
 
+To render a project to a stereo WAV file, with its MIDI clips, use the N-API
+addon built with VST3 support:
+
+```sh
+cmake -S native -B native/build-napi -DCMAKE_BUILD_TYPE=Release \
+  -DTRANSMISSION_WITH_NAPI=ON -DTRANSMISSION_WITH_VST3=ON
+cmake --build native/build-napi --target transmission_native
+npm run render:project -- project.ttl out.wav [--beats N] [--native-addon FILE]
+```
+
+It renders the arrangement's length (or `--beats`) in one call, with no 256-beat
+limit, since unlike `arrangement_render_audio` it blocks no server. It takes a
+`.ttl` or `.json` project and prints one JSON line: the file, the beats, the
+frames written and the peak. Valis's `valis-song transmission` uses it to render
+song parts played by Downspout plugins. It exits without unloading the plugins,
+because unloading Valis (a JUCE plugin) hangs in `engine.dispose()`.
+
 ### JACK and VST3 smoke tests
 
 Build the standalone JACK tools with:

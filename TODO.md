@@ -97,6 +97,7 @@ Claude acts as a DJ via MCP, loading and playing generative patches from
 
 Remaining:
 - Valis effects integration: load a Valis patch as an effect insert in a DJ chain
+  (a Valis node with the circuit in `state.component` works: see `valis-song transmission`)
 - Crossfade transition implementation in dj-runner.js (requires mixer gain params)
 
 ### Live MCP setup prerequisites
@@ -253,10 +254,16 @@ every parameter's VST3 id, range, value names and state keys, which make these p
   the live GTK app. A state change reloads the node through `applyGraphChanges`, so audio
   must be stopped; `plugin_parameters_get` reads the project's saved values, not the
   running plugin's.
-- Render Valis song parts that Valis cannot render (a `val:plugin` part), and record
-  Downspout generators' MIDI for Valis parts, headless.
-- Load a Valis circuit as an effect insert by writing it into the Valis node's
-  component state (also the "Valis effects integration" item above).
+- Done: `scripts/render-project.js` (`npm run render:project`) renders a project to WAV
+  from the command line, and Valis's `valis-song transmission` uses it for `val:plugin`
+  parts, with the part's circuit after the plugin as the Valis VST3 loaded from its
+  component state. Tried with SAM into `dub-delay.ttl` and DrumKit from a MIDI file.
+- Record Downspout generators' MIDI for Valis parts headless (`clip_freeze` from the
+  command line); Valis refuses a generator part for now.
+- Unloading the Valis VST3 hangs in `engine.dispose()` (found with
+  `render-project.js`, which now exits without unloading). The live app and the MCP
+  server will hang the same way on removing a Valis node or closing; likely JUCE waiting
+  for a message thread the host does not run.
 
 ## Recurring — check periodically
 

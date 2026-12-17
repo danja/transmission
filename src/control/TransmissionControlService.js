@@ -460,9 +460,10 @@ export class TransmissionControlService {
   }
 }
 
+// Lists and searches give counts; plugin_describe gives the parameters, controls and state keys.
 function compactPlugin(plugin) {
-  const { parameters = [], ...summary } = plugin
-  return { ...summary, parameterCount: parameters.length }
+  const { parameters = [], controls = [], stateKeys = [], ...summary } = plugin
+  return { ...summary, parameterCount: parameters.length, controlCount: controls.length, stateKeys: stateKeys.map(entry => entry.key) }
 }
 
 export function applyGraphOperations(definition, operations) {

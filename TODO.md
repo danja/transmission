@@ -247,10 +247,12 @@ Downspout's profiles now come from its generated catalog (`docs/plugin-profiles.
 snapshot refreshed with `scripts/sync-downspout-catalog.sh`). The catalog also gives
 every parameter's VST3 id, range, value names and state keys, which make these possible:
 
-- MCP: set and read Downspout parameters by symbol in real units (as reaper-mcp's
-  `set_downspout_parameter` does), refusing `trn:setViaState` parameters.
-- MCP: set plugin state keys (SAM's `text`) by writing the DPF state text into
-  `trn:componentState`; Valis's `src/ops/DownspoutPlugin.cpp` builds the same text.
+- Done: `plugin_parameters_set`/`_get` and `plugin_state_set`/`_get` (docs/mcp-reference.md).
+  Checked offline with `transmission_vst3_project_probe`: SAM set to Transport mode with
+  words in its `text` speaks (RMS 0.13 over 8 s), and with only rests is silent. Not tried in
+  the live GTK app. A state change reloads the node through `applyGraphChanges`, so audio
+  must be stopped; `plugin_parameters_get` reads the project's saved values, not the
+  running plugin's.
 - Render Valis song parts that Valis cannot render (a `val:plugin` part), and record
   Downspout generators' MIDI for Valis parts, headless.
 - Load a Valis circuit as an effect insert by writing it into the Valis node's

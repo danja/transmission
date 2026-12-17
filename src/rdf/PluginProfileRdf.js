@@ -5,6 +5,9 @@ import { parseTurtle } from './TransmissionRdf.js'
 import { vocabulary as ns } from './Vocabulary.js'
 
 const TRN = 'http://purl.org/stuff/transmissions/'
+const LV2 = 'http://lv2plug.in/ns/lv2core#'
+const PPROPS = 'http://lv2plug.in/ns/ext/port-props#'
+const RDF_VALUE = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#value'
 
 const terms = Object.freeze({
   ...ns.trn
@@ -41,6 +44,8 @@ function profileFromDataset(dataset, subject, source) {
     companions: values(dataset, subject, terms.companion).map(term => term.value),
     genres: values(dataset, subject, terms.genre).map(term => term.value),
     cautions: values(dataset, subject, terms.caution).map(term => term.value),
+    controls: controls(dataset, subject),
+    stateKeys: stateKeys(dataset, subject),
     profileSource: source
   }
   if (!profile.name) throw new Error(`Plugin profile is missing rdfs:label: ${profile.id}`)
@@ -48,6 +53,63 @@ function profileFromDataset(dataset, subject, source) {
     throw new Error(`Plugin profile requires trn:bundleName or trn:vstClassId: ${profile.id}`)
   }
   return profile
+}
+
+// A generated profile (Downspout's catalog) describes every parameter: its symbol, its VST3
+// parameter id (trn:paramId) and range. A hand-written profile's parameter notes have no
+// trn:paramId and are left out: there is nothing to address them by.
+function controls(dataset, subject) {
+  const list = []
+  for (const node of values(dataset, subject, `${TRN}parameter`)) {
+    const paramId = numberValue(dataset, node, `${TRN}paramId`)
+    const symbol = firstValue(dataset, node, `${TRN}symbol`)
+    if (paramId === null || !symbol) continue
+    const properties = new Set(values(dataset, node, `${LV2}portProperty`).map(term => term.value))
+    const control = {
+      symbol,
+      name: firstValue(dataset, node, ns.rdfs.label) || symbol,
+      paramId,
+      minimum: numberValue(dataset, node, `${LV2}minimum`),
+      maximum: numberValue(dataset, node, `${LV2}maximum`),
+      default: numberValue(dataset, node, `${TRN}default`),
+      unit: firstValue(dataset, node, `${TRN}unit`),
+      readonly: booleanValue(dataset, node, `${TRN}readonly`),
+      setViaState: booleanValue(dataset, node, `${TRN}setViaState`),
+      integer: properties.has(`${LV2}integer`),
+      toggle: properties.has(`${LV2}toggled`),
+      logarithmic: properties.has(`${PPROPS}logarithmic`),
+      values: values(dataset, node, `${LV2}scalePoint`)
+        .map(point => ({ value: numberValue(dataset, point, RDF_VALUE), label: firstValue(dataset, point, ns.rdfs.label) }))
+        .filter(point => point.value !== null)
+        .sort((left, right) => left.value - right.value)
+    }
+    const note = firstValue(dataset, node, ns.rdfs.comment)
+    if (note) control.note = note
+    list.push(control)
+  }
+  return list.sort((left, right) => left.paramId - right.paramId)
+}
+
+function stateKeys(dataset, subject) {
+  return values(dataset, subject, `${TRN}state`)
+    .map(node => ({
+      key: firstValue(dataset, node, `${TRN}stateKey`),
+      default: firstValue(dataset, node, `${TRN}default`),
+      description: firstValue(dataset, node, ns.rdfs.comment)
+    }))
+    .filter(entry => entry.key)
+    .sort((left, right) => left.key.localeCompare(right.key))
+}
+
+function numberValue(dataset, subject, predicate) {
+  const value = firstValue(dataset, subject, predicate)
+  if (value === '') return null
+  const number = Number(value)
+  return Number.isFinite(number) ? number : null
+}
+
+function booleanValue(dataset, subject, predicate) {
+  return firstValue(dataset, subject, predicate) === 'true'
 }
 
 export function serializeDiscoveredPlugins(plugins) {

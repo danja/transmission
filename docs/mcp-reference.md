@@ -114,6 +114,25 @@ All graph mutations require stopped audio and the current `expectedRevision`.
 | `plugin_validate_chain` | Check two adjacent plugins for compatible signal flow |
 | `plugins_scan` | Rescan VST3 bundles under `~/.vst3` and refresh metadata |
 
+### Plugin parameters and state by name
+
+These use the parameter ids, ranges, value names and state keys in a plugin's profile.
+Downspout's generated catalog has them for every Downspout plugin; a plugin whose profile
+does not describe its parameters is refused. The node's plugin is found from its
+`settings.pluginPath`.
+
+| Tool | Arguments | Description |
+|------|-----------|-------------|
+| `plugin_parameters_set` | `expectedRevision`, `nodeId`, `values` (symbol or name to value), `sampleOffset` | Set parameters in the plugin's own units: a number, a value name such as `"Transport"`, or `true`/`false`. Refuses outputs and parameters the plugin keeps in its saved state |
+| `plugin_parameters_get` | `nodeId`, `parameters` (default all), `includeOutputs` | The project's saved value in real units, or the default where none is saved (`source` says which) |
+| `plugin_state_set` | `expectedRevision`, `nodeId`, `values` (state key to text) | Write state keys, such as SAM's `text`, into the node's saved component state (DPF's text format) and reload the node. Audio must be stopped |
+| `plugin_state_get` | `nodeId` | The state keys the profile lists, with the saved value or the default |
+
+```text
+plugin_parameters_set(expectedRevision=3, nodeId="sam", values={"mode": "Transport", "speed": 90})
+plugin_state_set(expectedRevision=4, nodeId="sam", values={"text": "Ring a ring o roses"})
+```
+
 ### JigDAW plugins
 
 | Tool | Description |

@@ -117,6 +117,9 @@ Tools:
 - `plugins_search`
 - `plugin_describe`
 - `plugin_validate_chain`
+- `plugin_parameters_set`, `plugin_parameters_get`: parameters by symbol in real units,
+  from a generated profile's parameter descriptions
+- `plugin_state_set`, `plugin_state_get`: a DPF plugin's saved state keys
 - `plugins_scan`
 
 Search is deliberately demand-driven. The model can find candidates using

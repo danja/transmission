@@ -186,7 +186,60 @@ export interface PluginCatalogueEntry {
   genres: string[]
   cautions: string[]
   parameters?: PluginParameterDescriptor[]
+  /** Parameters a generated profile (Downspout's catalog) describes; empty for a hand-written one. */
+  controls?: PluginControl[]
+  stateKeys?: PluginStateKey[]
 }
+
+export interface PluginControl {
+  symbol: string
+  name: string
+  /** The VST3 parameter id. */
+  paramId: number
+  minimum: number | null
+  maximum: number | null
+  default: number | null
+  unit: string
+  readonly: boolean
+  /** Shown to the host but kept in the plugin's saved state; host writes are ignored. */
+  setViaState: boolean
+  integer: boolean
+  toggle: boolean
+  logarithmic: boolean
+  values: { value: number, label: string }[]
+  note?: string
+}
+
+export interface PluginStateKey {
+  key: string
+  default: string
+  description: string
+}
+
+export declare function setPluginParameters(control: unknown, input: {
+  expectedRevision: number
+  nodeId: string
+  values: Record<string, number | boolean | string>
+  sampleOffset?: number
+}): Promise<{ revision: number, nodeId: string, plugin: string, appliedToRuntime: boolean,
+  set: { symbol: string, paramId: number, value: number, normalized: number }[] }>
+
+export declare function getPluginParameters(control: unknown, input: {
+  nodeId: string
+  parameters?: string[]
+  includeOutputs?: boolean
+}): Promise<{ revision: number, nodeId: string, plugin: string,
+  parameters: { symbol: string, name: string, value: number | null, label?: string, source: 'project' | 'default' }[] }>
+
+export declare function setPluginState(control: unknown, input: {
+  expectedRevision: number
+  nodeId: string
+  values: Record<string, string | number | boolean>
+}): Promise<{ revision: number, nodeId: string, plugin: string, set: string[] }>
+
+export declare function getPluginState(control: unknown, input: { nodeId: string }): Promise<{
+  revision: number, nodeId: string, plugin: string,
+  state: { key: string, value: string, source: 'project' | 'default' }[] }>
 
 /**
  * Where Downspout's plugin profiles are read from: $DOWNSPOUT_CATALOG (catalog.json

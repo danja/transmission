@@ -1,5 +1,6 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import * as z from 'zod/v4'
+import { getPluginParameters, getPluginState, setPluginParameters, setPluginState } from '../control/PluginControlActions.js'
 
 const metadataSchema = z.record(z.string(), z.unknown())
 const portsSchema = z.object({
@@ -552,6 +553,53 @@ function registerTools(server, control) {
       await control.waitForPluginScan()
       return result(await control.validatePluginChain(identifiers))
     })
+
+    server.registerTool('plugin_parameters_set', {
+      title: 'Set plugin parameters by name',
+      description: 'Set parameters of a hosted plugin by symbol or name, in its own units: a number such as -6 or 120, ' +
+        'a value name such as "Transport" or "1/8", or true/false for a switch. Uses the parameter ids, ranges and value ' +
+        'names in the plugin\'s profile (every Downspout plugin has them), so no normalised values or parameter ids are needed. ' +
+        'Refuses read-only outputs and parameters the plugin keeps in its saved state; set those with plugin_state_set.',
+      inputSchema: {
+        expectedRevision: z.coerce.number().int().nonnegative(),
+        nodeId: z.string().min(1),
+        values: z.record(z.string(), z.union([z.number(), z.boolean(), z.string()])),
+        sampleOffset: z.coerce.number().int().nonnegative().default(0)
+      },
+      annotations: mutatingIdempotent
+    }, async input => result(await setPluginParameters(control, input)))
+
+    server.registerTool('plugin_parameters_get', {
+      title: 'Read plugin parameters by name',
+      description: 'Read a hosted plugin\'s parameters in its own units: the value saved in the project, or the plugin\'s ' +
+        'default where the project sets none (source says which). With no list, every control; outputs only if includeOutputs.',
+      inputSchema: {
+        nodeId: z.string().min(1),
+        parameters: z.array(z.string().min(1)).default([]),
+        includeOutputs: z.boolean().default(false)
+      },
+      annotations: readOnly
+    }, async input => result(await getPluginParameters(control, input)))
+
+    server.registerTool('plugin_state_set', {
+      title: 'Set plugin state keys',
+      description: 'Set keys of a hosted plugin\'s saved state, as text, such as SAM\'s "text" (the words it speaks) or ' +
+        'Skream\'s growl settings. The keys are the ones the plugin\'s profile lists (plugin_state_get shows them). ' +
+        'The node is reloaded with the new state, so audio must be stopped. Works for DPF plugins such as Downspout\'s.',
+      inputSchema: {
+        expectedRevision: z.coerce.number().int().nonnegative(),
+        nodeId: z.string().min(1),
+        values: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()]))
+      },
+      annotations: mutatingIdempotent
+    }, async input => result(await setPluginState(control, input)))
+
+    server.registerTool('plugin_state_get', {
+      title: 'Read plugin state keys',
+      description: 'List the state keys a hosted plugin\'s profile describes, with the value saved in the project or the default.',
+      inputSchema: { nodeId: z.string().min(1) },
+      annotations: readOnly
+    }, async input => result(await getPluginState(control, input)))
 
     server.registerTool('plugins_scan', {
       title: 'Rescan VST3 plugins',

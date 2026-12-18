@@ -27,7 +27,7 @@ export const vocabulary = Object.freeze({
     bundleName: `${TRN}bundleName`, vstClassId: `${TRN}vstClassId`, vendor: `${TRN}vendor`,
     role: `${TRN}role`, produces: `${TRN}produces`, accepts: `${TRN}accepts`, requires: `${TRN}requires`,
     recommendedBefore: `${TRN}recommendedBefore`, recommendedAfter: `${TRN}recommendedAfter`,
-    companion: `${TRN}companion`, genre: `${TRN}genre`, caution: `${TRN}caution`, homepage: `${TRN}homepage`,
+    companion: `${TRN}companion`, genre: `${TRN}genre`, fillsPart: `${TRN}fillsPart`, caution: `${TRN}caution`, homepage: `${TRN}homepage`,
     modulePath: `${TRN}modulePath`, category: `${TRN}category`, discoverySource: `${TRN}discoverySource`,
     parameter: `${TRN}parameter`, parameterTitle: `${TRN}parameterTitle`, shortTitle: `${TRN}shortTitle`,
     units: `${TRN}units`, defaultNormalized: `${TRN}defaultNormalized`,

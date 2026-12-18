@@ -43,6 +43,7 @@ function profileFromDataset(dataset, subject, source) {
     recommendedAfter: values(dataset, subject, terms.recommendedAfter).map(term => term.value),
     companions: values(dataset, subject, terms.companion).map(term => term.value),
     genres: values(dataset, subject, terms.genre).map(term => term.value),
+    fills: values(dataset, subject, terms.fillsPart).map(compactTerm),
     cautions: values(dataset, subject, terms.caution).map(term => term.value),
     controls: controls(dataset, subject),
     stateKeys: stateKeys(dataset, subject),

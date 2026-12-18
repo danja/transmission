@@ -114,7 +114,8 @@ Resources:
 Tools:
 
 - `plugins_list`
-- `plugins_search`
+- `plugins_search` (by text, roles, signals, vendor, and `parts`: the arrangement parts a
+  profile says the plugin fills with `trn:fillsPart`)
 - `plugin_describe`
 - `plugin_validate_chain`
 - `plugin_parameters_set`, `plugin_parameters_get`: parameters by symbol in real units,

@@ -278,8 +278,8 @@ every parameter's VST3 id, range, value names and state keys, which make these p
   its controls on activate. `Vst3Processor::initialize` now takes the state; covered by
   `tests/bridge/NativeSavedState.test.js` (runs when the addon and DrumGen are installed).
   The GTK app's factory passes it too, but this machine has no GTK to build it.
-- Stem types: a term for the part of an arrangement a plugin fills (drums, bass, keys,
-  guitar, chord stabs, pads, arp, melody, hook/lead, FX).
+- Done: arrangement parts. `trn:fillsPart` with `trn:DrumPart` ... `trn:VocalPart`
+  (`vocabs/profile.ttl`); `plugins_search` takes `parts`. Downspout tags 46 plugins.
 
 ## Recurring — check periodically
 

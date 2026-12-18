@@ -526,12 +526,14 @@ function registerTools(server, control) {
 
     server.registerTool('plugins_search', {
       title: 'Search plugin capabilities',
-      description: 'Search plugins by text, semantic roles, produced or accepted signal types, vendor, and installation state.',
+      description: 'Search plugins by text, semantic roles, produced or accepted signal types, the arrangement parts they ' +
+        'can fill (Drum, Bass, Keys, Guitar, Stabs, Pad, Arp, Melody, Lead, Fx, Vocal), vendor, and installation state.',
       inputSchema: {
         query: z.string().default(''),
         roles: z.array(z.string()).default([]),
         produces: z.array(z.string()).default([]),
         accepts: z.array(z.string()).default([]),
+        parts: z.array(z.string()).default([]),
         vendor: z.string().default(''),
         installedOnly: z.boolean().default(false)
       },

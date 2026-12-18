@@ -32,7 +32,7 @@
 <body>
 <h1>Transmission Vocabulary</h1>
 <p class="lede"><code>http://purl.org/stuff/transmissions/</code>, prefix <code>trn:</code>.
-231 terms.</p>
+244 terms.</p>
 
 <p>Terms for describing audio plugins and the graphs they run in: what a plugin is musically,
 the signals it accepts and produces, how nodes are routed, the actions an agent can ask a host
@@ -57,7 +57,7 @@ page would rather say so than look complete.</p>
 </div>
 
 
-<h2>Classes <span class="count">60</span></h2>
+<h2>Classes <span class="count">61</span></h2>
 <dl>
   <dt id="Action"><code>trn:Action</code></dt>
   <dd><span class="undescribed">No description.</span></dd>
@@ -65,6 +65,8 @@ page would rather say so than look complete.</p>
   <dd><span class="undescribed">No description.</span></dd>
   <dt id="AddNode"><code>trn:AddNode</code> <span class="parent">a kind of <a href="#GraphAction">trn:GraphAction</a></span></dt>
   <dd><span class="undescribed">No description.</span></dd>
+  <dt id="ArrangementPart"><code>trn:ArrangementPart</code> <span class="label">Arrangement Part</span></dt>
+  <dd>A part of an arrangement, as a producer would name a stem.</dd>
   <dt id="AudioClipNode"><code>trn:AudioClipNode</code> <span class="label">Audio Clip Node</span></dt>
   <dd>A node that plays an audio clip from the arrangement rather than processing its input.</dd>
   <dt id="AudioEffect"><code>trn:AudioEffect</code> <span class="label">Audio Effect</span> <span class="parent">a kind of <a href="#PluginRole">trn:PluginRole</a></span></dt>
@@ -185,7 +187,7 @@ page would rather say so than look complete.</p>
   <dd>A node that is a VST3 loaded from disk, named by trn:pluginPath or by a plugin profile IRI.</dd>
 </dl>
 
-<h2>Object properties <span class="count">36</span></h2>
+<h2>Object properties <span class="count">37</span></h2>
 <dl>
   <dt id="accepts"><code>trn:accepts</code></dt>
   <dd><span class="undescribed">No description.</span></dd>
@@ -207,6 +209,8 @@ page would rather say so than look complete.</p>
   <dd>What kind of number a parameter is: xsd:float, xsd:integer or xsd:boolean. A boolean parameter is a switch and an integer one steps, and a generated control that does not know this draws a continuous slider for both.</dd>
   <dt id="feedsControls"><code>trn:feedsControls</code> <span class="label">feeds controls</span></dt>
   <dd>This plugin emits MIDI CC or scene control signals that can reshape live parameters on the target plugin. Route its MIDI output to the target's MIDI input and set the target's conductor channel parameter to match.</dd>
+  <dt id="fillsPart"><code>trn:fillsPart</code> <span class="label">fills part</span></dt>
+  <dd>A part of an arrangement this plugin can fill.</dd>
   <dt id="format"><code>trn:format</code></dt>
   <dd>A plugin format this plugin is built for.</dd>
   <dt id="from"><code>trn:from</code></dt>
@@ -455,10 +459,12 @@ page would rather say so than look complete.</p>
   <dd><span class="undescribed">No description.</span></dd>
 </dl>
 
-<h2>Individuals <span class="count">32</span></h2>
+<h2>Individuals <span class="count">43</span></h2>
 <dl>
   <dt id="AAX"><code>trn:AAX</code></dt>
   <dd><span class="undescribed">No description.</span></dd>
+  <dt id="ArpPart"><code>trn:ArpPart</code> <span class="label">Arpeggio</span></dt>
+  <dd>A repeating pattern that moves through the chords.</dd>
   <dt id="Audio"><code>trn:Audio</code></dt>
   <dd><span class="undescribed">No description.</span></dd>
   <dt id="AudioSidechain"><code>trn:AudioSidechain</code> <span class="label">Audio Sidechain</span></dt>
@@ -468,6 +474,8 @@ page would rather say so than look complete.</p>
   <dt id="AudioUnitV3"><code>trn:AudioUnitV3</code> <span class="label">Audio Unit v3</span></dt>
   <dd><span class="undescribed">No description.</span></dd>
   <dt id="BassMidi"><code>trn:BassMidi</code> <span class="label">Bass MIDI</span></dt>
+  <dd><span class="undescribed">No description.</span></dd>
+  <dt id="BassPart"><code>trn:BassPart</code> <span class="label">Bass</span></dt>
   <dd><span class="undescribed">No description.</span></dd>
   <dt id="Brightness"><code>trn:Brightness</code></dt>
   <dd>High-frequency content. Less brightness is darker.</dd>
@@ -485,34 +493,52 @@ page would rather say so than look complete.</p>
   <dd>How many notes or hits a part plays. Less density leaves more space between them.</dd>
   <dt id="DrumMidi"><code>trn:DrumMidi</code> <span class="label">Drum MIDI</span></dt>
   <dd><span class="undescribed">No description.</span></dd>
+  <dt id="DrumPart"><code>trn:DrumPart</code> <span class="label">Drums</span></dt>
+  <dd>Kick, snare, hats and percussion: the groove.</dd>
   <dt id="Energy"><code>trn:Energy</code></dt>
   <dd>Intensity: accents, velocity, drive, fills.</dd>
+  <dt id="FxPart"><code>trn:FxPart</code> <span class="label">FX</span></dt>
+  <dd>Risers, impacts, sweeps and textures that mark the form rather than carry harmony.</dd>
+  <dt id="GuitarPart"><code>trn:GuitarPart</code> <span class="label">Guitar</span></dt>
+  <dd>Strummed or picked strings.</dd>
   <dt id="HarmonyMidi"><code>trn:HarmonyMidi</code> <span class="label">Harmony MIDI</span></dt>
   <dd><span class="undescribed">No description.</span></dd>
   <dt id="HostTransport"><code>trn:HostTransport</code> <span class="label">Host Transport</span></dt>
   <dd>Plugin requires the host to provide tempo/beat position.</dd>
   <dt id="Jig"><code>trn:Jig</code></dt>
   <dd><span class="undescribed">No description.</span></dd>
+  <dt id="KeysPart"><code>trn:KeysPart</code> <span class="label">Keys</span></dt>
+  <dd>Piano, organ or mallets: chordal accompaniment.</dd>
   <dt id="LADSPA"><code>trn:LADSPA</code></dt>
   <dd><span class="undescribed">No description.</span></dd>
   <dt id="Launchpad"><code>trn:Launchpad</code></dt>
   <dd>Plugin expects a Novation Launchpad MIDI controller for full functionality.</dd>
+  <dt id="LeadPart"><code>trn:LeadPart</code> <span class="label">Hook or lead</span></dt>
+  <dd>A short recurring foreground riff or lead phrase, or the sound that plays one.</dd>
   <dt id="LV2"><code>trn:LV2</code></dt>
   <dd><span class="undescribed">No description.</span></dd>
   <dt id="MelodyMidi"><code>trn:MelodyMidi</code> <span class="label">Melody MIDI</span></dt>
   <dd><span class="undescribed">No description.</span></dd>
+  <dt id="MelodyPart"><code>trn:MelodyPart</code> <span class="label">Melody</span></dt>
+  <dd>The main line: a song, solo or theme.</dd>
   <dt id="Midi"><code>trn:Midi</code> <span class="label">MIDI</span></dt>
   <dd><span class="undescribed">No description.</span></dd>
   <dt id="Movement"><code>trn:Movement</code></dt>
   <dd>How much the part changes over time on its own: mutation from loop to loop, modulation depth.</dd>
   <dt id="MultiPartMidi"><code>trn:MultiPartMidi</code> <span class="label">Multi-part MIDI</span></dt>
   <dd><span class="undescribed">No description.</span></dd>
+  <dt id="PadPart"><code>trn:PadPart</code> <span class="label">Pads</span></dt>
+  <dd>Sustained harmony and atmosphere behind the melody.</dd>
   <dt id="Register"><code>trn:Register</code></dt>
   <dd>How high the part sits.</dd>
   <dt id="Space"><code>trn:Space</code></dt>
   <dd>Ambience: how much reverb or echo surrounds the sound, and how long it lasts.</dd>
+  <dt id="StabsPart"><code>trn:StabsPart</code> <span class="label">Chord stabs</span></dt>
+  <dd>Short chord hits and compact riffs as rhythmic accents.</dd>
   <dt id="Standalone"><code>trn:Standalone</code></dt>
   <dd><span class="undescribed">No description.</span></dd>
+  <dt id="VocalPart"><code>trn:VocalPart</code> <span class="label">Vocal</span></dt>
+  <dd>A voice: sung, spoken or synthesised speech.</dd>
   <dt id="VST2"><code>trn:VST2</code></dt>
   <dd><span class="undescribed">No description.</span></dd>
   <dt id="VST3"><code>trn:VST3</code></dt>

@@ -83,12 +83,19 @@ export class PluginCatalogue {
     ) ?? null
   }
 
-  search({ query = '', roles = [], produces = [], accepts = [], vendor = '', installedOnly = false } = {}) {
+  search({ query = '', roles = [], produces = [], accepts = [], parts = [], vendor = '', installedOnly = false } = {}) {
     const words = query.toLowerCase().split(/\s+/).filter(Boolean)
+    // An arrangement part may be named with or without its Part suffix: Drum, DrumPart.
+    const wantedParts = parts.map(part => {
+      const name = String(part).trim().toLowerCase()
+      return name.endsWith('part') ? name : `${name}part`
+    })
     return this.list().filter(plugin => {
       if (installedOnly && !plugin.installed) return false
       if (vendor && plugin.vendor.toLowerCase() !== vendor.toLowerCase()) return false
       if (!includesAll(plugin.roles, roles) || !includesAll(plugin.produces, produces) || !includesAll(plugin.accepts, accepts)) return false
+      const fills = (plugin.fills ?? []).map(part => part.toLowerCase())
+      if (!wantedParts.every(part => fills.includes(part))) return false
       const haystack = [
         plugin.name, plugin.vendor, plugin.description, plugin.bundleName,
         ...plugin.roles, ...plugin.produces, ...plugin.accepts, ...plugin.genres
@@ -165,6 +172,7 @@ function merge(profile, discovery) {
     recommendedAfter: unique(curated.recommendedAfter ?? []),
     companions: unique(curated.companions ?? []),
     genres: unique(curated.genres ?? []),
+    fills: unique(curated.fills ?? []),
     cautions: unique(curated.cautions ?? []),
     installed: Boolean(discovery)
   })

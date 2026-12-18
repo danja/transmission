@@ -109,7 +109,7 @@ All graph mutations require stopped audio and the current `expectedRevision`.
 | Tool | Description |
 |------|-------------|
 | `plugins_list` | List installed plugins with optional text filter |
-| `plugins_search` | Search by name, role, signal types, or vendor |
+| `plugins_search` | Search by name, role, signal types, vendor, or `parts`, the arrangement parts a plugin fills (`Drum`, `Bass`, `Keys`, `Guitar`, `Stabs`, `Pad`, `Arp`, `Melody`, `Lead`, `Fx`, `Vocal`) |
 | `plugin_describe` | Full merged description, CC mappings, recommendations, and cautions for one plugin |
 | `plugin_validate_chain` | Check two adjacent plugins for compatible signal flow |
 | `plugins_scan` | Rescan VST3 bundles under `~/.vst3` and refresh metadata |

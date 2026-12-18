@@ -139,6 +139,41 @@ trn:lowers a owl:ObjectProperty ; rdfs:range trn:MusicalAspect ;
     rdfs:label "lowers" ;
     rdfs:comment "On a trn:parameter node: turning this parameter up lowers the aspect." .
 
+## ── Arrangement parts ────────────────────────────────────────────────────────
+##
+## The parts of an arrangement a plugin can fill, so an agent can see what a song
+## still lacks: dsp:drumgen trn:fillsPart trn:DrumPart . A generator fills the
+## part it writes notes for; an instrument the part it is suited to play.
+
+trn:ArrangementPart a owl:Class ; rdfs:label "Arrangement Part" ;
+    rdfs:comment "A part of an arrangement, as a producer would name a stem." .
+
+trn:DrumPart   a trn:ArrangementPart, owl:NamedIndividual ; rdfs:label "Drums" ;
+    rdfs:comment "Kick, snare, hats and percussion: the groove." .
+trn:BassPart   a trn:ArrangementPart, owl:NamedIndividual ; rdfs:label "Bass" .
+trn:KeysPart   a trn:ArrangementPart, owl:NamedIndividual ; rdfs:label "Keys" ;
+    rdfs:comment "Piano, organ or mallets: chordal accompaniment." .
+trn:GuitarPart a trn:ArrangementPart, owl:NamedIndividual ; rdfs:label "Guitar" ;
+    rdfs:comment "Strummed or picked strings." .
+trn:StabsPart  a trn:ArrangementPart, owl:NamedIndividual ; rdfs:label "Chord stabs" ;
+    rdfs:comment "Short chord hits and compact riffs as rhythmic accents." .
+trn:PadPart    a trn:ArrangementPart, owl:NamedIndividual ; rdfs:label "Pads" ;
+    rdfs:comment "Sustained harmony and atmosphere behind the melody." .
+trn:ArpPart    a trn:ArrangementPart, owl:NamedIndividual ; rdfs:label "Arpeggio" ;
+    rdfs:comment "A repeating pattern that moves through the chords." .
+trn:MelodyPart a trn:ArrangementPart, owl:NamedIndividual ; rdfs:label "Melody" ;
+    rdfs:comment "The main line: a song, solo or theme." .
+trn:LeadPart   a trn:ArrangementPart, owl:NamedIndividual ; rdfs:label "Hook or lead" ;
+    rdfs:comment "A short recurring foreground riff or lead phrase, or the sound that plays one." .
+trn:FxPart     a trn:ArrangementPart, owl:NamedIndividual ; rdfs:label "FX" ;
+    rdfs:comment "Risers, impacts, sweeps and textures that mark the form rather than carry harmony." .
+trn:VocalPart  a trn:ArrangementPart, owl:NamedIndividual ; rdfs:label "Vocal" ;
+    rdfs:comment "A voice: sung, spoken or synthesised speech." .
+
+trn:fillsPart a owl:ObjectProperty ; rdfs:domain trn:PluginProfile ; rdfs:range trn:ArrangementPart ;
+    rdfs:label "fills part" ;
+    rdfs:comment "A part of an arrangement this plugin can fill." .
+
 ## ── Discovery properties ─────────────────────────────────────────────────────
 
 trn:bundleName      a owl:DatatypeProperty ; rdfs:range xsd:string .

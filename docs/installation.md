@@ -365,9 +365,10 @@ npm run render:project -- project.ttl out.wav [--beats N] [--native-addon FILE]
 It renders the arrangement's length (or `--beats`) in one call, with no 256-beat
 limit, since unlike `arrangement_render_audio` it blocks no server. It takes a
 `.ttl` or `.json` project and prints one JSON line: the file, the beats, the
-frames written and the peak. Valis's `valis-song transmission` uses it to render
-song parts played by Downspout plugins. It exits without unloading the plugins,
-because unloading Valis (a JUCE plugin) hangs in `engine.dispose()`.
+frames written and the peak. `--midi-out FILE --midi-node ID` also writes the MIDI that
+node plays (a generator's notes) to a Standard MIDI File, from a second run of the
+project, which gives the same notes only for a deterministic plug-in. Valis's `valis-song transmission` uses it to render
+song parts played by Downspout plugins.
 
 ### JACK and VST3 smoke tests
 

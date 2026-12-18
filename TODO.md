@@ -259,9 +259,8 @@ every parameter's VST3 id, range, value names and state keys, which make these p
   parts, with the part's circuit after the plugin as the Valis VST3 loaded from its
   component state. Tried with SAM into `dub-delay.ttl` and DrumKit from a MIDI file.
 - Done: a Valis part played by a Downspout generator renders as generator -> Valis
-  circuit by a MIDI connection (DrumGen into `drum-machine.ttl`). Open: writing the
-  generator's MIDI to the part's file (`captureMidi` from the command line), so Valis's
-  `stems` check has notes to compare.
+  circuit by a MIDI connection (DrumGen into `drum-machine.ttl`). Its notes are written
+  with `render-project.js --midi-out`, from a second run (`captureMidi`).
 - Fixed: unloading the Valis VST3 hung in `engine.dispose()`. Teardown stopped the run
   loop, which JUCE had made its message thread, before the plug-in terminated; every
   edit controller leaked a reference (`getController()` already adds one); and the run

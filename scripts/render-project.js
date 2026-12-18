@@ -8,6 +8,10 @@
 //
 // Usage: node scripts/render-project.js <project.ttl|.json> <out.wav>
 //          [--beats N] [--sample-rate N] [--block-size N] [--native-addon FILE]
+//          [--midi-out FILE --midi-node ID]
+//
+// --midi-out also writes the MIDI a node plays (a generator's notes) to a Standard MIDI File, from a
+// second run of the project: the same notes only if the plugin is deterministic.
 import { createRequire } from 'node:module'
 import { existsSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
@@ -15,11 +19,12 @@ import { fileURLToPath } from 'node:url'
 import { NativeBridge } from '../src/bridge/NativeBridge.js'
 import { EngineSession } from '../src/session/EngineSession.js'
 import { ProjectSession } from '../src/session/ProjectSession.js'
+import { writeSmfFromEvents } from '../src/midi/SmfWriter.js'
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
 function parse(argv) {
-  const options = { positional: [], sampleRate: 48000, blockSize: 1024, beats: null, nativeAddon: null }
+  const options = { positional: [], sampleRate: 48000, blockSize: 1024, beats: null, nativeAddon: null, midiOut: null, midiNode: null }
   for (let i = 0; i < argv.length; i++) {
     const argument = argv[i]
     const value = argv[i + 1]
@@ -27,6 +32,8 @@ function parse(argv) {
     else if (argument === '--sample-rate') { options.sampleRate = Number(value); i++ }
     else if (argument === '--block-size') { options.blockSize = Number(value); i++ }
     else if (argument === '--native-addon') { options.nativeAddon = value; i++ }
+    else if (argument === '--midi-out') { options.midiOut = value; i++ }
+    else if (argument === '--midi-node') { options.midiNode = value; i++ }
     else options.positional.push(argument)
   }
   return options
@@ -34,9 +41,9 @@ function parse(argv) {
 
 const options = parse(process.argv.slice(2))
 const [projectPath, outputPath] = options.positional
-if (!projectPath || !outputPath || !outputPath.toLowerCase().endsWith('.wav')) {
+if (!projectPath || !outputPath || !outputPath.toLowerCase().endsWith('.wav') || !options.midiOut !== !options.midiNode) {
   process.stderr.write('Usage: node scripts/render-project.js <project.ttl|.json> <out.wav> ' +
-    '[--beats N] [--sample-rate N] [--block-size N] [--native-addon FILE]\n')
+    '[--beats N] [--sample-rate N] [--block-size N] [--native-addon FILE] [--midi-out FILE --midi-node ID]\n')
   process.exit(2)
 }
 const addonPath = options.nativeAddon ?? [
@@ -68,7 +75,13 @@ try {
   const result = engine.renderAudio({
     outputPath: resolve(outputPath), totalBeats, sampleRate: options.sampleRate, blockSize: options.blockSize
   })
-  process.stdout.write(`${JSON.stringify({ outputPath: resolve(outputPath), totalBeats, ...result })}\n`)
+  let midi = {}
+  if (options.midiOut) {
+    const events = engine.captureMidi(totalBeats).filter(event => event.nodeId === options.midiNode)
+    const written = await writeSmfFromEvents(resolve(options.midiOut), events, {}, definition.transport)
+    midi = { midiOut: written.filePath, midiEvents: written.events }
+  }
+  process.stdout.write(`${JSON.stringify({ outputPath: resolve(outputPath), totalBeats, ...result, ...midi })}\n`)
 } finally {
   engine.dispose()
 }

@@ -258,8 +258,10 @@ every parameter's VST3 id, range, value names and state keys, which make these p
   from the command line, and Valis's `valis-song transmission` uses it for `val:plugin`
   parts, with the part's circuit after the plugin as the Valis VST3 loaded from its
   component state. Tried with SAM into `dub-delay.ttl` and DrumKit from a MIDI file.
-- Record Downspout generators' MIDI for Valis parts headless (`clip_freeze` from the
-  command line); Valis refuses a generator part for now.
+- Done: a Valis part played by a Downspout generator renders as generator -> Valis
+  circuit by a MIDI connection (DrumGen into `drum-machine.ttl`). Open: writing the
+  generator's MIDI to the part's file (`captureMidi` from the command line), so Valis's
+  `stems` check has notes to compare.
 - Fixed: unloading the Valis VST3 hung in `engine.dispose()`. Teardown stopped the run
   loop, which JUCE had made its message thread, before the plug-in terminated; every
   edit controller leaked a reference (`getController()` already adds one); and the run

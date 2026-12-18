@@ -2,6 +2,7 @@ import { fileURLToPath } from 'node:url'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { TransmissionControlService } from '../../src/control/TransmissionControlService.js'
 import {
+  adjustPluginAspect,
   getPluginParameters,
   getPluginState,
   setPluginParameters,
@@ -108,5 +109,92 @@ describe('plugin controls by name', () => {
     const state = readDpfState(node.state.component)
     expect([...state.state]).toEqual([['b', 'two'], ['text', 'new']])
     expect([...state.parameters]).toEqual([['mode', '1']])
+  })
+})
+
+describe('musical aspects', () => {
+  const aspectGraph = {
+    id: 'http://purl.org/stuff/transmissions/plugin-aspects-test',
+    nodes: [
+      { id: 'melgen', type: 'VST3Plugin', ports: { audioOutputs: 2, midiInputs: 1, midiOutputs: 1 },
+        settings: { pluginPath: '/home/x/.vst3/melgen.vst3' } },
+      { id: 'ladder', type: 'VST3Plugin', ports: { audioInputs: 2, audioOutputs: 2 },
+        settings: { pluginPath: '/home/x/.vst3/ladder.vst3' } },
+      { id: 'sam', type: 'VST3Plugin', ports: { audioOutputs: 2, midiInputs: 1 }, settings: { pluginPath: '/home/x/.vst3/sam.vst3' } }
+    ],
+    connections: []
+  }
+
+  function aspectService() {
+    const control = new TransmissionControlService({ pluginCatalogue: catalogue })
+    control.newProject(aspectGraph)
+    return control
+  }
+
+  it('reads the aspects a profile marks on each parameter', () => {
+    const melgen = catalogue.get('melgen.vst3')
+    expect(findControl(melgen, 'density').raises).toEqual(['Density'])
+    expect(findControl(melgen, 'rest').lowers).toEqual(['Density'])
+    expect(findControl(melgen, 'seed').raises).toBeUndefined()
+  })
+
+  it('moves every parameter of an aspect the way that gives less of it', async () => {
+    const control = aspectService()
+    const melgen = catalogue.get('melgen.vst3')
+    const density = findControl(melgen, 'density')
+    const rest = findControl(melgen, 'rest')
+    const done = await adjustPluginAspect(control, { expectedRevision: 0, nodeId: 'melgen', aspect: 'density', direction: 'less' })
+    expect(done.aspect).toBe('Density')
+    const bySymbol = Object.fromEntries(done.set.map(entry => [entry.symbol, entry]))
+    expect(Object.keys(bySymbol).sort()).toEqual(['density', 'rest'])
+    expect(bySymbol.density.value).toBeCloseTo(density.default - 0.15, 9)
+    expect(bySymbol.rest.value).toBeCloseTo(rest.default + 0.15, 9)
+
+    // A second step starts from the values the first one saved.
+    const again = await adjustPluginAspect(control, { expectedRevision: done.revision, nodeId: 'melgen', aspect: 'Density', direction: 'less' })
+    const density2 = again.set.find(entry => entry.symbol === 'density')
+    expect(density2.from).toBeCloseTo(density.default - 0.15, 9)
+    expect(density2.value).toBeCloseTo(density.default - 0.3, 9)
+    const read = await getPluginParameters(control, { nodeId: 'melgen', parameters: ['density'] })
+    expect(read.parameters[0].value).toBeCloseTo(density.default - 0.3, 9)
+  })
+
+  it('moves an integer at least one step and stops at the end of the range', async () => {
+    const control = aspectService()
+    const register = findControl(catalogue.get('melgen.vst3'), 'register')
+    let revision = 0
+    let value = register.default
+    for (let step = 0; value < register.maximum; step++) {
+      const done = await adjustPluginAspect(control, { expectedRevision: revision, nodeId: 'melgen', aspect: 'Register', direction: 'more', amount: 0.05 })
+      expect(done.set[0].value).toBe(value + 1)
+      value = done.set[0].value
+      revision = done.revision
+      expect(step).toBeLessThan(10)
+    }
+    const top = await adjustPluginAspect(control, { expectedRevision: revision, nodeId: 'melgen', aspect: 'Register', direction: 'more' })
+    expect(top.set).toEqual([])
+    expect(top.skipped).toEqual([{ symbol: 'register', reason: 'already at its maximum' }])
+    expect(top.revision).toBe(revision)
+  })
+
+  it('steps a logarithmic parameter over its logarithm', async () => {
+    const control = aspectService()
+    const cutoff = findControl(catalogue.get('ladder.vst3'), 'cutoff')
+    expect(cutoff.logarithmic).toBe(true)
+    const done = await adjustPluginAspect(control, { expectedRevision: 0, nodeId: 'ladder', aspect: 'Brightness', direction: 'less', amount: 0.1 })
+    const entry = done.set.find(change => change.symbol === 'cutoff')
+    expect(entry.value / cutoff.default).toBeCloseTo(Math.pow(cutoff.maximum / cutoff.minimum, -0.1), 9)
+  })
+
+  it('says which aspects a plugin marks when it marks none for the one asked', async () => {
+    const control = aspectService()
+    await expect(adjustPluginAspect(control, { expectedRevision: 0, nodeId: 'sam', aspect: 'Density', direction: 'less' }))
+      .rejects.toThrow('marks no parameter for Density; it marks Register')
+    await expect(adjustPluginAspect(control, { expectedRevision: 0, nodeId: 'sam', aspect: 'Loudness', direction: 'less' }))
+      .rejects.toThrow('not one of')
+    // SAM's pitch byte lowers the register as it goes up.
+    const higher = await adjustPluginAspect(control, { expectedRevision: 0, nodeId: 'sam', aspect: 'Register', direction: 'more' })
+    expect(higher.set[0].symbol).toBe('pitch')
+    expect(higher.set[0].value).toBeLessThan(higher.set[0].from)
   })
 })

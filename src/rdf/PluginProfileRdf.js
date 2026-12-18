@@ -85,6 +85,13 @@ function controls(dataset, subject) {
     }
     const note = firstValue(dataset, node, ns.rdfs.comment)
     if (note) control.note = note
+    // Musical aspects (trn:Density, trn:Brightness ...) that turning this parameter up raises or lowers.
+    for (const key of ['raises', 'lowers']) {
+      const aspects = values(dataset, node, `${TRN}${key}`)
+        .map(term => term.value.startsWith(TRN) ? term.value.slice(TRN.length) : term.value)
+        .sort()
+      if (aspects.length) control[key] = aspects
+    }
     list.push(control)
   }
   return list.sort((left, right) => left.paramId - right.paramId)

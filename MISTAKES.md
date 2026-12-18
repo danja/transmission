@@ -88,3 +88,15 @@ run loop registered after it stopped, and unloading hung in `MessageManagerLock`
 in `Steinberg::owned()`. Stop host threads a plug-in may wait on only after it has
 terminated, and before its module unloads. Find hangs with a stack (`gdb --args`, since
 `ptrace_scope` blocks attaching), not by reordering on a guess.
+
+## Saved state set after the plug-in was activated
+
+A project's plug-in state was restored after `initialize()` had already called
+`setActive(true)`. DPF applies the parameters in the state, but a plug-in that reads its
+controls in `activate()` (Downspout's DrumGen, Bassgen, Melgen and Ground build their
+pattern there) had already built it from its defaults, so a seed, genre or density in
+the saved state changed nothing. State keys (SAM's `text`) still worked, which hid it.
+
+**Rule:** set saved state before the first activation, as hosts do when they open a
+project (`Vst3Processor::initialize(..., &state)`). To test a saved setting, compare
+renders with two different values, not one render against expectations.

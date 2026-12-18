@@ -219,6 +219,23 @@ std::vector<std::uint8_t> decodeBase64(const std::string& input) {
     return result;
 }
 
+// A graph node's saved plug-in state (base64 in state.component and
+// state.controller), empty when it has none.
+transmission::ProcessorState readNodeState(napi_env env, napi_value node) {
+    transmission::ProcessorState state;
+    napi_value stateObj;
+    napi_valuetype stateType = napi_undefined;
+    if (napi_get_named_property(env, node, "state", &stateObj) == napi_ok &&
+        napi_typeof(env, stateObj, &stateType) == napi_ok && stateType == napi_object) {
+        std::string componentB64, controllerB64;
+        getString(env, stateObj, "component", componentB64);
+        getString(env, stateObj, "controller", controllerB64);
+        if (!componentB64.empty()) state.component = decodeBase64(componentB64);
+        if (!controllerB64.empty()) state.controller = decodeBase64(controllerB64);
+    }
+    return state;
+}
+
 napi_value loadProject(napi_env env, napi_callback_info info) {
     napi_value argv[1];
     std::size_t argc = 1;
@@ -287,8 +304,11 @@ napi_value loadProject(napi_env env, napi_callback_info info) {
 #ifdef TRANSMISSION_NAPI_WITH_VST3
             auto vst = std::make_unique<transmission::Vst3Processor>();
             std::string error;
+            // Set the saved state before the first activation; the restore below
+            // then only reports whether it was accepted.
+            const auto initialState = readNodeState(env, node);
             if (!vst->initialize(pluginPath, audioInputs, audioOutputs,
-                                 engineFrames, engineSampleRate, error))
+                                 engineFrames, engineSampleRate, error, &initialState))
                 return fail(env, error.c_str());
             processor = std::move(vst);
 #else
@@ -656,7 +676,9 @@ napi_value captureMidi(napi_env env, napi_callback_info info) {
 #ifdef TRANSMISSION_NAPI_WITH_VST3
             auto vst = std::make_unique<transmission::Vst3Processor>();
             std::string vstError;
-            if (!vst->initialize(pluginPath, audioInputs, audioOutputs, blockSz, captureSampleRate, vstError))
+            const auto initialState = readNodeState(env, node);
+            if (!vst->initialize(pluginPath, audioInputs, audioOutputs, blockSz, captureSampleRate, vstError,
+                                 &initialState))
                 return fail(env, vstError.c_str());
             processor = std::move(vst);
 #else
@@ -853,8 +875,10 @@ std::unique_ptr<transmission::AudioProcessor> makeSnapshotProcessor(
         return std::make_unique<transmission::PassThroughProcessor>();
 #ifdef TRANSMISSION_NAPI_WITH_VST3
     auto processor = std::make_unique<transmission::Vst3Processor>();
+    // The compiler restores node.state next; setting it before the first
+    // activation lets a plug-in that reads its controls on activate see it.
     if (!processor->initialize(node.pluginPath, node.audioInputs, node.audioOutputs,
-                               config.blockSize, config.sampleRate, error))
+                               config.blockSize, config.sampleRate, error, &node.state))
         return nullptr;
     return processor;
 #else

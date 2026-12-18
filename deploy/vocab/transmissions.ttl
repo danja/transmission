@@ -160,6 +160,37 @@ trn:targetPlugin a owl:ObjectProperty ; rdfs:range trn:PluginProfile ;
     rdfs:label "target plugin" ;
     rdfs:comment "The plugin a CC mapping is sent to, when that is not the plugin whose profile declares it (a controller such as Mixgen driving Loopdelay). trn:targetParameter then names a parameter of that plugin." .
 
+## ── Musical aspects ──────────────────────────────────────────────────────────
+##
+## A parameter can say which aspect of the music it raises or lowers as its value
+## goes up, so an agent can ask for "less busy" or "darker" without knowing the
+## plugin: trn:parameter [ trn:symbol "density" ; trn:raises trn:Density ].
+
+trn:MusicalAspect a owl:Class ; rdfs:label "Musical Aspect" ;
+    rdfs:comment "A quality of a part that a listener would ask to change (busier, darker, higher), which one or more parameters move." .
+
+trn:Density    a trn:MusicalAspect, owl:NamedIndividual ; rdfs:label "Density" ;
+    rdfs:comment "How many notes or hits a part plays. Less density leaves more space between them." .
+trn:Energy     a trn:MusicalAspect, owl:NamedIndividual ; rdfs:label "Energy" ;
+    rdfs:comment "Intensity: accents, velocity, drive, fills." .
+trn:Brightness a trn:MusicalAspect, owl:NamedIndividual ; rdfs:label "Brightness" ;
+    rdfs:comment "High-frequency content. Less brightness is darker." .
+trn:Complexity a trn:MusicalAspect, owl:NamedIndividual ; rdfs:label "Complexity" ;
+    rdfs:comment "How intricate the rhythm or line is: syncopation, leaps, surprise. Less complexity is simpler." .
+trn:Register   a trn:MusicalAspect, owl:NamedIndividual ; rdfs:label "Register" ;
+    rdfs:comment "How high the part sits." .
+trn:Space      a trn:MusicalAspect, owl:NamedIndividual ; rdfs:label "Space" ;
+    rdfs:comment "Ambience: how much reverb or echo surrounds the sound, and how long it lasts." .
+trn:Movement   a trn:MusicalAspect, owl:NamedIndividual ; rdfs:label "Movement" ;
+    rdfs:comment "How much the part changes over time on its own: mutation from loop to loop, modulation depth." .
+
+trn:raises a owl:ObjectProperty ; rdfs:range trn:MusicalAspect ;
+    rdfs:label "raises" ;
+    rdfs:comment "On a trn:parameter node: turning this parameter up raises the aspect." .
+trn:lowers a owl:ObjectProperty ; rdfs:range trn:MusicalAspect ;
+    rdfs:label "lowers" ;
+    rdfs:comment "On a trn:parameter node: turning this parameter up lowers the aspect." .
+
 ## ── Discovery properties ─────────────────────────────────────────────────────
 
 trn:bundleName      a owl:DatatypeProperty ; rdfs:range xsd:string .

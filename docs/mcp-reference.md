@@ -125,13 +125,19 @@ does not describe its parameters is refused. The node's plugin is found from its
 |------|-----------|-------------|
 | `plugin_parameters_set` | `expectedRevision`, `nodeId`, `values` (symbol or name to value), `sampleOffset` | Set parameters in the plugin's own units: a number, a value name such as `"Transport"`, or `true`/`false`. Refuses outputs and parameters the plugin keeps in its saved state |
 | `plugin_parameters_get` | `nodeId`, `parameters` (default all), `includeOutputs` | The project's saved value in real units, or the default where none is saved (`source` says which) |
+| `plugin_adjust` | `expectedRevision`, `nodeId`, `aspect` (`Density`, `Energy`, `Brightness`, `Complexity`, `Register`, `Space` or `Movement`), `direction` (`more` or `less`), `amount` (default 0.15), `sampleOffset` | Move every parameter the profile marks as raising or lowering the aspect by `amount` of its range (over the logarithm of a logarithmic one; an integer moves at least one step). Returns each change, and what it skipped (at the end of its range, or kept in saved state) |
 | `plugin_state_set` | `expectedRevision`, `nodeId`, `values` (state key to text) | Write state keys, such as SAM's `text`, into the node's saved component state (DPF's text format) and reload the node. Audio must be stopped |
 | `plugin_state_get` | `nodeId` | The state keys the profile lists, with the saved value or the default |
 
 ```text
 plugin_parameters_set(expectedRevision=3, nodeId="sam", values={"mode": "Transport", "speed": 90})
 plugin_state_set(expectedRevision=4, nodeId="sam", values={"text": "Ring a ring o roses"})
+plugin_adjust(expectedRevision=5, nodeId="melgen", aspect="Density", direction="less")
 ```
+
+`plugin_adjust(..., aspect="Density", direction="less")` on Melgen turns Density down and Rest up. The aspects
+come from `trn:raises` and `trn:lowers` on the profile's parameters (`vocabs/profile.ttl`); Downspout marks them on
+its generators and on some instruments and effects (its `docs/catalog.md`).
 
 ### JigDAW plugins
 

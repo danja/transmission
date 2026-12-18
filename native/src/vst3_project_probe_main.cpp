@@ -180,7 +180,8 @@ transmission::RuntimeProcessorFactory processorFactory() {
                     std::make_unique<transmission::Vst3Processor>();
                 if (!processor->initialize(
                         node.pluginPath, node.audioInputs, node.audioOutputs,
-                        device.blockSize, device.sampleRate, error))
+                        device.blockSize, device.sampleRate, error,
+                        &node.state))
                     return nullptr;
                 return processor;
             }

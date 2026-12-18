@@ -1,6 +1,13 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import * as z from 'zod/v4'
-import { getPluginParameters, getPluginState, setPluginParameters, setPluginState } from '../control/PluginControlActions.js'
+import {
+  MUSICAL_ASPECTS,
+  adjustPluginAspect,
+  getPluginParameters,
+  getPluginState,
+  setPluginParameters,
+  setPluginState
+} from '../control/PluginControlActions.js'
 
 const metadataSchema = z.record(z.string(), z.unknown())
 const portsSchema = z.object({
@@ -569,6 +576,23 @@ function registerTools(server, control) {
       annotations: mutatingIdempotent
     }, async input => result(await setPluginParameters(control, input)))
 
+    server.registerTool('plugin_adjust', {
+      title: 'Adjust a musical aspect of a plugin',
+      description: 'Ask a hosted plugin for more or less of a musical aspect, such as less Density (less busy, more space ' +
+        'between notes), less Brightness (darker), more Energy or a higher Register, without knowing its parameters. ' +
+        'Moves every parameter the plugin\'s profile marks as raising or lowering that aspect by `amount` of its range ' +
+        '(0.15 by default), and reports each change. Downspout\'s generators and some of its instruments and effects mark them.',
+      inputSchema: {
+        expectedRevision: z.coerce.number().int().nonnegative(),
+        nodeId: z.string().min(1),
+        aspect: z.enum(MUSICAL_ASPECTS),
+        direction: z.enum(['more', 'less']),
+        amount: z.coerce.number().positive().max(1).default(0.15),
+        sampleOffset: z.coerce.number().int().nonnegative().default(0)
+      },
+      annotations: mutating
+    }, async input => result(await adjustPluginAspect(control, input)))
+
     server.registerTool('plugin_parameters_get', {
       title: 'Read plugin parameters by name',
       description: 'Read a hosted plugin\'s parameters in its own units: the value saved in the project, or the plugin\'s ' +
@@ -624,6 +648,12 @@ const mutatingIdempotent = {
   readOnlyHint: false,
   destructiveHint: false,
   idempotentHint: true,
+  openWorldHint: false
+}
+const mutating = {
+  readOnlyHint: false,
+  destructiveHint: false,
+  idempotentHint: false,
   openWorldHint: false
 }
 const destructive = {

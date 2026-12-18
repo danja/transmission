@@ -58,6 +58,10 @@ struct Vst3Processor::Impl {
     std::size_t frames = 0;
     bool active = false;
     bool processing = false;
+    // The state initialize() set before the first activation, until the
+    // restoreState() call that follows it.
+    ProcessorState stateFromInitialize;
+    bool hasStateFromInitialize = false;
     bool hasAudioInput = false;
     bool hasParameterChanges = false;
     static constexpr std::size_t maxPendingParameters = 256;
@@ -93,6 +97,29 @@ struct Vst3Processor::Impl {
 Vst3Processor::Vst3Processor() = default;
 Vst3Processor::~Vst3Processor() = default;
 
+// Sets saved component and controller state on an inactive plug-in.
+bool Vst3Processor::applyState(Impl& impl, const ProcessorState& state) {
+    if (!state.component.empty()) {
+        Steinberg::MemoryStream stream(
+            const_cast<std::uint8_t*>(state.component.data()),
+            static_cast<Steinberg::TSize>(state.component.size()));
+        if (impl.component->setState(&stream) != Steinberg::kResultTrue) return false;
+        if (impl.controller) {
+            stream.seek(0, Steinberg::IBStream::kIBSeekSet, nullptr);
+            if (impl.controller->setComponentState(&stream) != Steinberg::kResultTrue &&
+                !state.controller.empty())
+                return false;
+        }
+    }
+    if (impl.controller && !state.controller.empty()) {
+        Steinberg::MemoryStream stream(
+            const_cast<std::uint8_t*>(state.controller.data()),
+            static_cast<Steinberg::TSize>(state.controller.size()));
+        if (impl.controller->setState(&stream) != Steinberg::kResultTrue) return false;
+    }
+    return true;
+}
+
 bool Vst3Processor::initialize(const std::string& modulePath, std::size_t channels,
                                std::size_t frames, double sampleRate,
                                std::string& error) {
@@ -103,7 +130,8 @@ bool Vst3Processor::initialize(const std::string& modulePath,
                                std::size_t inputChannels,
                                std::size_t outputChannels,
                                std::size_t frames, double sampleRate,
-                               std::string& error) {
+                               std::string& error,
+                               const ProcessorState* initialState) {
     impl_.reset();
     if (modulePath.empty() || outputChannels == 0 || frames == 0 || sampleRate <= 0.0) {
         error = "module path, output channels, frames, and sample rate must be valid";
@@ -232,6 +260,13 @@ bool Vst3Processor::initialize(const std::string& modulePath,
     }
     candidate->inputLocations.resize(inputChannels);
     candidate->outputLocations.resize(outputChannels);
+    if (initialState &&
+        (!initialState->component.empty() || !initialState->controller.empty()) &&
+        applyState(*candidate, *initialState)) {
+        candidate->stateFromInitialize = *initialState;
+        candidate->hasStateFromInitialize = true;
+    }
+    // A plug-in that rejects the state is left to restoreState, which reports it.
     if (candidate->component->setActive(true) != Steinberg::kResultOk) {
         error = "VST3 component activation failed";
         return false;
@@ -358,6 +393,13 @@ bool Vst3Processor::restoreState(const ProcessorState& state,
         return false;
     }
     if (state.component.empty() && state.controller.empty()) return true;
+    if (impl_->hasStateFromInitialize) {
+        const bool same = state.component == impl_->stateFromInitialize.component &&
+                          state.controller == impl_->stateFromInitialize.controller;
+        impl_->hasStateFromInitialize = false;
+        impl_->stateFromInitialize = {};
+        if (same) return true;
+    }
     if (impl_->processing) {
         impl_->processor->setProcessing(false);
         impl_->processing = false;

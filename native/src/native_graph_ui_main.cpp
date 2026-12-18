@@ -391,7 +391,7 @@ transmission::RuntimeProcessorFactory uiProcessorFactory() {
         auto processor = std::make_unique<transmission::Vst3Processor>();
         if (!processor->initialize(
                 node.pluginPath, node.audioInputs, node.audioOutputs,
-                config.blockSize, config.sampleRate, error))
+                config.blockSize, config.sampleRate, error, &node.state))
             return nullptr;
         return processor;
 #else

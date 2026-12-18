@@ -100,3 +100,84 @@ export async function getPluginState(control, { nodeId }) {
       : { key: entry.key, value: entry.default, source: 'default' })
   }
 }
+
+export const MUSICAL_ASPECTS = ['Density', 'Energy', 'Brightness', 'Complexity', 'Register', 'Space', 'Movement']
+
+/**
+ * Move every parameter the profile marks as raising or lowering a musical aspect
+ * (trn:raises / trn:lowers) one step towards "more" or "less" of it. A step is `amount`
+ * of the parameter's range, taken over the logarithm of a logarithmic one; an integer
+ * moves at least one step. Parameters the plugin keeps in its saved state are reported,
+ * not changed.
+ */
+export async function adjustPluginAspect(control, { expectedRevision, nodeId, aspect, direction, amount = 0.15, sampleOffset = 0 }) {
+  const wanted = MUSICAL_ASPECTS.find(name => name.toLowerCase() === String(aspect).trim().toLowerCase())
+  if (!wanted) throw new PluginControlError(`${JSON.stringify(aspect)} is not one of ${MUSICAL_ASPECTS.join(', ')}`)
+  if (direction !== 'more' && direction !== 'less') throw new PluginControlError('direction is "more" or "less"')
+  if (!(amount > 0 && amount <= 1)) throw new PluginControlError('amount is a fraction of the range, above 0 and at most 1')
+  const { node, plugin, project } = await nodeAndPlugin(control, nodeId)
+  const marked = (plugin.controls ?? []).filter(entry =>
+    !entry.readonly && (entry.raises?.includes(wanted) || entry.lowers?.includes(wanted)))
+  if (!marked.length) {
+    const offered = new Set((plugin.controls ?? []).flatMap(entry => [...(entry.raises ?? []), ...(entry.lowers ?? [])]))
+    throw new PluginControlError(`${plugin.name} marks no parameter for ${wanted}` +
+      (offered.size ? `; it marks ${[...offered].sort().join(', ')}` : '; its profile marks no musical aspects'))
+  }
+  const saved = new Map((node.parameters ?? []).map(parameter => [parameter.id, parameter.normalizedValue]))
+  const changes = []
+  const skipped = []
+  for (const entry of marked) {
+    const from = saved.has(entry.paramId) ? fromNormalized(entry, saved.get(entry.paramId)).value : entry.default
+    if (entry.setViaState) {
+      skipped.push({ symbol: entry.symbol, reason: 'kept in saved state; set it with plugin_state_set' })
+      continue
+    }
+    if (from === null || entry.minimum === null || entry.maximum === null || !(entry.maximum > entry.minimum)) {
+      skipped.push({ symbol: entry.symbol, reason: 'no usable range or value in the profile' })
+      continue
+    }
+    const sign = (entry.raises?.includes(wanted) ? 1 : -1) * (direction === 'more' ? 1 : -1)
+    const to = stepValue(entry, from, sign * amount)
+    if (to === from) {
+      skipped.push({ symbol: entry.symbol, reason: sign > 0 ? 'already at its maximum' : 'already at its minimum' })
+      continue
+    }
+    changes.push({ symbol: entry.symbol, paramId: entry.paramId, from, ...toNormalized(entry, to) })
+  }
+  if (!changes.length) {
+    return { revision: project.revision, nodeId, plugin: plugin.name, aspect: wanted, direction, set: [], skipped }
+  }
+  const applied = await control.setParameters({
+    expectedRevision,
+    nodeId,
+    parameters: changes.map(entry => ({ id: entry.paramId, normalizedValue: entry.normalized })),
+    sampleOffset
+  })
+  return {
+    revision: applied.revision,
+    nodeId,
+    plugin: plugin.name,
+    aspect: wanted,
+    direction,
+    appliedToRuntime: applied.appliedToRuntime,
+    set: changes.map(({ symbol, from, value, normalized }) => ({ symbol, from, value, normalized })),
+    skipped
+  }
+}
+
+function stepValue(entry, from, delta) {
+  const { minimum, maximum } = entry
+  let to
+  if (entry.logarithmic && minimum > 0) {
+    const position = Math.log(from / minimum) / Math.log(maximum / minimum)
+    to = minimum * Math.pow(maximum / minimum, Math.min(1, Math.max(0, position + delta)))
+  } else {
+    to = from + delta * (maximum - minimum)
+  }
+  to = Math.min(maximum, Math.max(minimum, to))
+  if (entry.integer || entry.toggle) {
+    const rounded = Math.round(to)
+    to = rounded !== from ? rounded : Math.min(maximum, Math.max(minimum, from + Math.sign(delta)))
+  }
+  return to
+}

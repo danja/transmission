@@ -25,9 +25,17 @@ public:
     bool initialize(const std::string& modulePath, std::size_t channels,
                     std::size_t frames, double sampleRate,
                     std::string& error);
+    /**
+     * With `initialState`, the saved state is set before the plug-in is first
+     * activated, as hosts do when they open a project: a plug-in may read its
+     * parameters only when it activates (a generator builds its pattern then).
+     * The caller still calls restoreState with the same state, to learn whether
+     * it was accepted; that call then does nothing more.
+     */
     bool initialize(const std::string& modulePath, std::size_t inputChannels,
                     std::size_t outputChannels, std::size_t frames,
-                    double sampleRate, std::string& error);
+                    double sampleRate, std::string& error,
+                    const ProcessorState* initialState = nullptr);
     bool ready() const noexcept override;
     const std::string& pluginName() const noexcept;
 
@@ -58,6 +66,7 @@ public:
 
 private:
     struct Impl;
+    static bool applyState(Impl& impl, const ProcessorState& state);
     std::unique_ptr<Impl> impl_;
 };
 

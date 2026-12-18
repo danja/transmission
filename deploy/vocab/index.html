@@ -32,7 +32,7 @@
 <body>
 <h1>Transmission Vocabulary</h1>
 <p class="lede"><code>http://purl.org/stuff/transmissions/</code>, prefix <code>trn:</code>.
-221 terms.</p>
+231 terms.</p>
 
 <p>Terms for describing audio plugins and the graphs they run in: what a plugin is musically,
 the signals it accepts and produces, how nodes are routed, the actions an agent can ask a host
@@ -57,7 +57,7 @@ page would rather say so than look complete.</p>
 </div>
 
 
-<h2>Classes <span class="count">59</span></h2>
+<h2>Classes <span class="count">60</span></h2>
 <dl>
   <dt id="Action"><code>trn:Action</code></dt>
   <dd><span class="undescribed">No description.</span></dd>
@@ -125,6 +125,8 @@ page would rather say so than look complete.</p>
   <dd>The built-in node carrying MIDI from the graph to an external device.</dd>
   <dt id="MidiProcessor"><code>trn:MidiProcessor</code> <span class="label">MIDI Processor</span> <span class="parent">a kind of <a href="#PluginRole">trn:PluginRole</a></span></dt>
   <dd><span class="undescribed">No description.</span></dd>
+  <dt id="MusicalAspect"><code>trn:MusicalAspect</code> <span class="label">Musical Aspect</span></dt>
+  <dd>A quality of a part that a listener would ask to change (busier, darker, higher), which one or more parameters move.</dd>
   <dt id="NewProject"><code>trn:NewProject</code> <span class="parent">a kind of <a href="#ProjectAction">trn:ProjectAction</a></span></dt>
   <dd><span class="undescribed">No description.</span></dd>
   <dt id="OpenProject"><code>trn:OpenProject</code> <span class="parent">a kind of <a href="#ProjectAction">trn:ProjectAction</a></span></dt>
@@ -183,7 +185,7 @@ page would rather say so than look complete.</p>
   <dd>A node that is a VST3 loaded from disk, named by trn:pluginPath or by a plugin profile IRI.</dd>
 </dl>
 
-<h2>Object properties <span class="count">34</span></h2>
+<h2>Object properties <span class="count">36</span></h2>
 <dl>
   <dt id="accepts"><code>trn:accepts</code></dt>
   <dd><span class="undescribed">No description.</span></dd>
@@ -213,6 +215,8 @@ page would rather say so than look complete.</p>
   <dd>Gain automation, one lane per target node, as an rdf:List.</dd>
   <dt id="jigdawAssetOverrides"><code>trn:jigdawAssetOverrides</code> <span class="label">JigDAW asset overrides</span></dt>
   <dd>Local files loaded into a JigDAW node's jig:userReplaceable assets, as an rdf:List of nodes carrying trn:assetKey and trn:assetPath. Like trn:pluginPath these name files on this machine, so a project carrying them opens with the shipped defaults elsewhere.</dd>
+  <dt id="lowers"><code>trn:lowers</code></dt>
+  <dd>On a trn:parameter node: turning this parameter up lowers the aspect.</dd>
   <dt id="midiClips"><code>trn:midiClips</code> <span class="label">MIDI clips</span></dt>
   <dd>The arrangement's MIDI clips, as an rdf:List.</dd>
   <dt id="midiMappings"><code>trn:midiMappings</code> <span class="label">MIDI mappings</span></dt>
@@ -233,6 +237,8 @@ page would rather say so than look complete.</p>
   <dd>A lane's breakpoints, as an rdf:List, each with trn:atBeat, trn:valueDb and trn:shape.</dd>
   <dt id="produces"><code>trn:produces</code></dt>
   <dd><span class="undescribed">No description.</span></dd>
+  <dt id="raises"><code>trn:raises</code></dt>
+  <dd>On a trn:parameter node: turning this parameter up raises the aspect.</dd>
   <dt id="recommendedAfter"><code>trn:recommendedAfter</code></dt>
   <dd><span class="undescribed">No description.</span></dd>
   <dt id="recommendedBefore"><code>trn:recommendedBefore</code></dt>
@@ -449,7 +455,7 @@ page would rather say so than look complete.</p>
   <dd><span class="undescribed">No description.</span></dd>
 </dl>
 
-<h2>Individuals <span class="count">25</span></h2>
+<h2>Individuals <span class="count">32</span></h2>
 <dl>
   <dt id="AAX"><code>trn:AAX</code></dt>
   <dd><span class="undescribed">No description.</span></dd>
@@ -463,16 +469,24 @@ page would rather say so than look complete.</p>
   <dd><span class="undescribed">No description.</span></dd>
   <dt id="BassMidi"><code>trn:BassMidi</code> <span class="label">Bass MIDI</span></dt>
   <dd><span class="undescribed">No description.</span></dd>
+  <dt id="Brightness"><code>trn:Brightness</code></dt>
+  <dd>High-frequency content. Less brightness is darker.</dd>
   <dt id="BusProducer"><code>trn:BusProducer</code> <span class="label">Bus Producer</span></dt>
   <dd>Writes to a shared bus.</dd>
   <dt id="BusReceiver"><code>trn:BusReceiver</code> <span class="label">Bus Receiver</span></dt>
   <dd>Reads from a shared bus.</dd>
   <dt id="CLAP"><code>trn:CLAP</code></dt>
   <dd><span class="undescribed">No description.</span></dd>
+  <dt id="Complexity"><code>trn:Complexity</code></dt>
+  <dd>How intricate the rhythm or line is: syncopation, leaps, surprise. Less complexity is simpler.</dd>
   <dt id="ControlMidi"><code>trn:ControlMidi</code> <span class="label">Control MIDI</span></dt>
   <dd>MIDI CCs and scene notes used to reshape other generators rather than to produce musical content directly.</dd>
+  <dt id="Density"><code>trn:Density</code></dt>
+  <dd>How many notes or hits a part plays. Less density leaves more space between them.</dd>
   <dt id="DrumMidi"><code>trn:DrumMidi</code> <span class="label">Drum MIDI</span></dt>
   <dd><span class="undescribed">No description.</span></dd>
+  <dt id="Energy"><code>trn:Energy</code></dt>
+  <dd>Intensity: accents, velocity, drive, fills.</dd>
   <dt id="HarmonyMidi"><code>trn:HarmonyMidi</code> <span class="label">Harmony MIDI</span></dt>
   <dd><span class="undescribed">No description.</span></dd>
   <dt id="HostTransport"><code>trn:HostTransport</code> <span class="label">Host Transport</span></dt>
@@ -489,8 +503,14 @@ page would rather say so than look complete.</p>
   <dd><span class="undescribed">No description.</span></dd>
   <dt id="Midi"><code>trn:Midi</code> <span class="label">MIDI</span></dt>
   <dd><span class="undescribed">No description.</span></dd>
+  <dt id="Movement"><code>trn:Movement</code></dt>
+  <dd>How much the part changes over time on its own: mutation from loop to loop, modulation depth.</dd>
   <dt id="MultiPartMidi"><code>trn:MultiPartMidi</code> <span class="label">Multi-part MIDI</span></dt>
   <dd><span class="undescribed">No description.</span></dd>
+  <dt id="Register"><code>trn:Register</code></dt>
+  <dd>How high the part sits.</dd>
+  <dt id="Space"><code>trn:Space</code></dt>
+  <dd>Ambience: how much reverb or echo surrounds the sound, and how long it lasts.</dd>
   <dt id="Standalone"><code>trn:Standalone</code></dt>
   <dd><span class="undescribed">No description.</span></dd>
   <dt id="VST2"><code>trn:VST2</code></dt>

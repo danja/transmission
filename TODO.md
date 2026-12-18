@@ -268,6 +268,19 @@ every parameter's VST3 id, range, value names and state keys, which make these p
   plug-in unregistered inside its own callback, and was not woken by a registration.
   Covered by `native/tests/Vst3HostContextTest.cpp`; not yet tried in the GTK app.
 
+- Done: musical aspects (from Bovo's stem types, 18 December 2026). `trn:raises` and
+  `trn:lowers` on a profile parameter (`vocabs/profile.ttl`), and `plugin_adjust` (node,
+  aspect, more or less, amount) moves every parameter marked with the aspect. Downspout
+  marks 78 parameters in 32 plugins. Not yet tried against a running engine: the tool
+  writes the project's values with `setParameters`, as `plugin_parameters_set` does.
+- Fixed: a project's saved plug-in state was set after the first activation, so a
+  parameter in DPF's saved state (a generator's seed) never reached a plug-in that reads
+  its controls on activate. `Vst3Processor::initialize` now takes the state; covered by
+  `tests/bridge/NativeSavedState.test.js` (runs when the addon and DrumGen are installed).
+  The GTK app's factory passes it too, but this machine has no GTK to build it.
+- Stem types: a term for the part of an arrangement a plugin fills (drums, bass, keys,
+  guitar, chord stabs, pads, arp, melody, hook/lead, FX).
+
 ## Recurring — check periodically
 
 - Remove completed tasks from this file.

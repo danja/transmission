@@ -208,7 +208,29 @@ export interface PluginControl {
   logarithmic: boolean
   values: { value: number, label: string }[]
   note?: string
+  /** Musical aspects that turning the parameter up raises or lowers (trn:raises, trn:lowers). */
+  raises?: MusicalAspect[]
+  lowers?: MusicalAspect[]
 }
+
+export type MusicalAspect = 'Density' | 'Energy' | 'Brightness' | 'Complexity' | 'Register' | 'Space' | 'Movement'
+
+export declare const MUSICAL_ASPECTS: MusicalAspect[]
+
+/**
+ * Move every parameter marked with the aspect one step (amount of its range, over the
+ * logarithm of a logarithmic one) towards more or less of it.
+ */
+export declare function adjustPluginAspect(control: unknown, input: {
+  expectedRevision: number
+  nodeId: string
+  aspect: MusicalAspect
+  direction: 'more' | 'less'
+  amount?: number
+  sampleOffset?: number
+}): Promise<{ revision: number, nodeId: string, plugin: string, aspect: MusicalAspect, direction: 'more' | 'less',
+  appliedToRuntime?: boolean, set: { symbol: string, from: number, value: number, normalized: number }[],
+  skipped: { symbol: string, reason: string }[] }>
 
 export interface PluginStateKey {
   key: string

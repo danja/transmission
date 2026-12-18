@@ -120,6 +120,9 @@ Tools:
 - `plugin_parameters_set`, `plugin_parameters_get`: parameters by symbol in real units,
   from a generated profile's parameter descriptions
 - `plugin_state_set`, `plugin_state_get`: a DPF plugin's saved state keys
+- `plugin_adjust`: more or less of a musical aspect (Density, Energy, Brightness,
+  Complexity, Register, Space, Movement), through the parameters a profile marks
+  with `trn:raises` or `trn:lowers`
 - `plugins_scan`
 
 Search is deliberately demand-driven. The model can find candidates using
